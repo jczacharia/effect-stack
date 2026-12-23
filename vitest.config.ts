@@ -8,7 +8,7 @@ export default defineConfig({
   },
   server: { watch: { ignored: ["**/repos/**"] } },
   test: {
-    include: ["src/**/*.test.ts"],
+    include: ["src/**/*.test.ts", "tasks/**/*.test.ts"],
     environment: "node",
   },
 });

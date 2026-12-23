@@ -50,6 +50,14 @@
           {
             "include": ["src/api.test.ts", "src/rpc.test.ts", "src/ui/api.test.ts"],
             "options": { "allowedUnstableApis": ["effect/http", "effect/rpc", "@effect/vitest"] }
+          },
+          {
+            "include": ["tasks/**/*.ts"],
+            "options": { "allowedUnstableApis": ["effect/cli", "effect/process"] }
+          },
+          {
+            "include": ["tasks/**/*.test.ts"],
+            "options": { "allowedUnstableApis": ["effect/cli", "effect/process", "@effect/vitest"] }
           }
         ]
       }
@@ -58,6 +66,7 @@
   "include": [
     "src/**/*.ts",
     "e2e/**/*.ts",
+    "tasks/**/*.ts",
     "alchemy.run.ts",
     "playwright.config.ts",
     "oxlint.config.ts",
