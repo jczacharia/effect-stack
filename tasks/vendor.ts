@@ -1,3 +1,4 @@
+import * as CliError from "effect/cli/CliError";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -21,6 +22,10 @@ export class CommandFailed extends Schema.TaggedError<
   override get message() {
     return `\`${this.command}\` exited with code ${this.exitCode}`;
   }
+  // The command line shows this text instead of logging the error with its stack.
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
 }
 
 /** Tracked files have uncommitted changes. */
@@ -31,6 +36,9 @@ export class DirtyTree extends Schema.TaggedError<DirtyTree, { readonly brand: u
   override get message() {
     return "Commit or stash your changes first. git subtree makes its own commits and needs a clean tree.";
   }
+  override get [CliError.userMessage]() {
+    return this.message;
+  }
 }
 
 /** The directory exists, but this history doesn't record `git subtree` adding it. */
@@ -40,6 +48,9 @@ export class UnknownSubtree extends Schema.TaggedError<
 >()("UnknownSubtree", { prefix: Schema.String }) {
   override get message() {
     return `${this.prefix} was not added by git subtree in this repository's history. This happens in a repository made from a template. Remove ${this.prefix}, commit, and run sync-repos again.`;
+  }
+  override get [CliError.userMessage]() {
+    return this.message;
   }
 }
 

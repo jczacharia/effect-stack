@@ -1,0 +1,40 @@
+import * as Array from "effect/Array";
+import * as Argument from "effect/cli/Argument";
+import * as Command from "effect/cli/Command";
+import * as Effect from "effect/Effect";
+import { repos } from "./repos.ts";
+import { Vendor } from "./vendor.ts";
+
+const repoNames = repos.map((repo) => repo.name);
+
+const syncRepos = Command.make(
+  "sync-repos",
+  {
+    names: Argument.Literals("repo", repoNames).pipe(
+      Argument.withDescription(
+        `Repos to sync: ${repoNames.join(", ")}. All of them when none is named`,
+      ),
+      Argument.variadic(),
+    ),
+  },
+  Effect.fn("Cli.syncRepos")(function* ({ names }) {
+    const vendor = yield* Vendor;
+    // Filtering `repos` keeps its order and ignores a name given twice.
+    const selected = Array.isReadonlyArrayEmpty(names)
+      ? repos
+      : repos.filter((repo) => names.includes(repo.name));
+    // One at a time (the default), because every sync commits.
+    yield* Effect.forEach(selected, (repo) => vendor.sync(repo), { discard: true });
+  }),
+).pipe(
+  Command.withDescription("Vendor the source of the pinned versions into repos/"),
+  Command.withExamples([
+    { command: "mise run sync-repos", description: "Sync every repo" },
+    { command: "mise run sync-repos effect", description: "Sync only Effect" },
+  ]),
+);
+
+export const cli = Command.make("tasks").pipe(
+  Command.withDescription("Tasks for working on this repository"),
+  Command.withSubcommands([syncRepos]),
+);

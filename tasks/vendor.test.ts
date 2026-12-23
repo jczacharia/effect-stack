@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, layer } from "@effect/vitest";
+import * as CliError from "effect/cli/CliError";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -128,6 +129,7 @@ layer(NodeServices.layer)("Vendor", (it) => {
       yield* fs.writeFileString(path.join(project, "package.json"), manifest("2.0.0"));
       const error = yield* Effect.flip(sync(project, repo));
       assert.instanceOf(error, DirtyTree);
+      assert.strictEqual(error[CliError.userMessage], error.message);
       const created = yield* exists(project, "repos");
       assert.isFalse(created);
     }),
@@ -140,6 +142,7 @@ layer(NodeServices.layer)("Vendor", (it) => {
       const head = yield* git(project, "rev-parse", "HEAD");
       const error = yield* Effect.flip(sync(project, repo));
       assert.instanceOf(error, UnknownSubtree);
+      assert.strictEqual(error[CliError.userMessage], error.message);
       assert.deepInclude(error, { prefix: "repos/up" });
       const headAfter = yield* git(project, "rev-parse", "HEAD");
       assert.strictEqual(headAfter, head);

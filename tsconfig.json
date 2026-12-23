@@ -59,7 +59,8 @@
                 "effect/process",
                 "effect/FileSystem",
                 "effect/Path",
-                "effect/PlatformError"
+                "effect/PlatformError",
+                "@effect/platform-bun"
               ]
             }
           },
@@ -73,7 +74,8 @@
                 "effect/Path",
                 "effect/PlatformError",
                 "@effect/vitest",
-                "@effect/platform-node"
+                "@effect/platform-node",
+                "effect/testing"
               ]
             }
           }

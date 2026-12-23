@@ -1,3 +1,4 @@
+import * as CliError from "effect/cli/CliError";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
@@ -22,6 +23,10 @@ export class PinError extends Schema.TaggedError<PinError, { readonly brand: uni
 ) {
   override get message() {
     return `package.json must pin ${this.package} to an exact version, found ${this.found}`;
+  }
+  // The command line shows this text instead of logging the error with its stack.
+  override get [CliError.userMessage]() {
+    return this.message;
   }
 }
 

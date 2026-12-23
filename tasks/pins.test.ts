@@ -1,4 +1,5 @@
 import { assert, it } from "@effect/vitest";
+import * as CliError from "effect/cli/CliError";
 import * as Effect from "effect/Effect";
 import { PinError, readPin } from "./pins.ts";
 
@@ -37,6 +38,7 @@ it.effect("rejects a range", () =>
       found: "^4.2.1",
       message: "package.json must pin ranged to an exact version, found ^4.2.1",
     });
+    assert.strictEqual(error[CliError.userMessage], error.message);
   }),
 );
 

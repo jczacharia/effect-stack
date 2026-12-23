@@ -54,31 +54,11 @@ run = "bun run prepare"
 description = "Add a Cloudflare profile for Alchemy"
 run = "alchemy profile edit --add Cloudflare"
 
-[tasks."effect-solutions"]
-description = "Browse Effect Solutions guides, e.g. `list` or `show <topic>`"
-run = "bunx effect-solutions"
-
-[tasks."effect-ui:source"]
-description = "Shallow-clone Effect (Effect UI and its DevTools included) at the installed release tag into repos/effect"
-run = '''
-set -eu
-version=$(node -p 'require("./node_modules/effect/package.json").version')
-tag="effect@$version"
-dest=repos/effect
-case "$version" in
-  *-*) echo "effect $version is a prerelease; clone the commit it was built from by hand" >&2; exit 1 ;;
-esac
-if [ -d "$dest/.git" ] && git -C "$dest" tag --points-at HEAD | grep -qxF "$tag"; then
-  echo "$dest is already at $tag"
-  exit 0
-fi
-mkdir -p repos
-rm -rf "$dest.tmp"
-git -c advice.detachedHead=false clone --quiet --depth 1 --single-branch --branch "$tag" https://github.com/Effect-TS/effect.git "$dest.tmp"
-rm -rf "$dest"
-mv "$dest.tmp" "$dest"
-echo "Cloned $tag into $dest"
-'''
+[tasks.sync-repos]
+description = "Vendor the source of the pinned Effect and Alchemy versions into repos/"
+# mise would otherwise answer --help itself instead of passing it to the command.
+raw_args = true
+run = "bun tasks/main.ts sync-repos"
 
 [tasks.patch]
 description = "Prepare a dependency in node_modules for patching"
