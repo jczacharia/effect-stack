@@ -14,6 +14,14 @@ A runnable starter. Read `README.md` and `docs/`, replace the sample service and
 - Split by responsibility and lifetime, not line count. Add abstractions at real boundaries. Refactor structure and change behavior in separate steps.
 - Keep public schemas, storage keys, callback names and payloads, and replay journal names compatible unless a migration changes them explicitly.
 
+## Agent patterns
+
+`agent-patterns/*.md` holds the coding rules for this repo, one topic per file. More files will be added, so list the directory instead of relying on names you remember.
+
+- Before writing or reviewing code, read every file there that covers it. `effective-effect.md` covers all Effect code and its tests.
+- When you spawn a subagent to write or review code, tell it in the prompt to list `agent-patterns/` and read the files that apply. A reviewer must check the diff against each rule in them and report every violation with the file, line, and rule.
+- A passing `mise run check` doesn't cover these rules. If a rule conflicts with this file, this file wins; report the conflict.
+
 ## Effect
 
 - Before writing Effect code, run `mise run effect-solutions list`, then `mise run effect-solutions show <topic>` for the patterns you need. Check examples against the installed Effect 4 APIs.

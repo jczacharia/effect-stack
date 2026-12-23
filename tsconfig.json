@@ -53,11 +53,29 @@
           },
           {
             "include": ["tasks/**/*.ts"],
-            "options": { "allowedUnstableApis": ["effect/cli", "effect/process"] }
+            "options": {
+              "allowedUnstableApis": [
+                "effect/cli",
+                "effect/process",
+                "effect/FileSystem",
+                "effect/Path",
+                "effect/PlatformError"
+              ]
+            }
           },
           {
             "include": ["tasks/**/*.test.ts"],
-            "options": { "allowedUnstableApis": ["effect/cli", "effect/process", "@effect/vitest"] }
+            "options": {
+              "allowedUnstableApis": [
+                "effect/cli",
+                "effect/process",
+                "effect/FileSystem",
+                "effect/Path",
+                "effect/PlatformError",
+                "@effect/vitest",
+                "@effect/platform-node"
+              ]
+            }
           }
         ]
       }
