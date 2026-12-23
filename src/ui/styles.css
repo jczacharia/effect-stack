@@ -1,5 +1,7 @@
-@import "tailwindcss";
+@import "tailwindcss" source("./");
 @import "tw-animate-css";
+/* Only the UI's files should add classes to the app's CSS. */
+@source "../../index.html";
 
 @utility trace-shimmer {
   background-image: var(

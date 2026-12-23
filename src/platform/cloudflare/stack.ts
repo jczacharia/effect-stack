@@ -58,6 +58,19 @@ const { stackName, basePath, prodRoute } = Effect.runSync(DeployConfig);
 
 export const App = Cloudflare.Website.Vite("App", {
   main: "src/platform/cloudflare/edge.ts",
+  // `include` turns lockfile hashing off unless it is asked for.
+  memo: {
+    include: [
+      "src/**",
+      "public/**",
+      "patches/**",
+      "index.html",
+      "package.json",
+      "tsconfig.json",
+      "vite.config.ts",
+    ],
+    lockfile: true,
+  },
   env: { API: Api, BASE_PATH: basePath },
   // Static assets are matched against the full path, so API calls are
   // `<base>api/*` (`/api/*` unless deployed under a project path). Any other

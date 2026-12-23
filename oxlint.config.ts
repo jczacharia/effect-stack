@@ -20,6 +20,7 @@ const platformPaths = {
 };
 
 export default defineConfig({
+  ignorePatterns: ["repos/**"],
   plugins: ["typescript"],
   jsPlugins: [...effect.configs.recommended.jsPlugins],
   rules: {
