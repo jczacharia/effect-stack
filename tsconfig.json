@@ -60,6 +60,7 @@
                 "effect/FileSystem",
                 "effect/Path",
                 "effect/PlatformError",
+                "effect/Stdio",
                 "@effect/platform-bun"
               ]
             }
@@ -73,6 +74,7 @@
                 "effect/FileSystem",
                 "effect/Path",
                 "effect/PlatformError",
+                "effect/Stdio",
                 "@effect/vitest",
                 "@effect/platform-node",
                 "effect/testing"

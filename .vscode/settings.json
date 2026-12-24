@@ -1,0 +1,26 @@
+{
+  // The project's own tsrs, patched with the Effect diagnostics.
+  "js/ts.experimental.useTsgo": true,
+  "js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
+  "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+
+  // repos/ stays visible in the file tree, but search, file watching and auto-import skip it.
+  "search.exclude": { "repos/**": true },
+  "files.watcherExclude": { "repos/**": true },
+  "js/ts.preferences.autoImportFileExcludePatterns": ["repos/**"],
+
+  // repos/ has its own Oxlint and Oxfmt configs, which would replace ours in there.
+  "oxc.disableNestedConfig": true,
+  "oxc.fmt.disableNestedConfig": true,
+
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "[javascript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[javascriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[typescriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[json]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "[jsonc]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+  "editor.formatOnSave": true,
+  "editor.formatOnSaveMode": "file",
+  "editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" }
+}

@@ -1,0 +1,13 @@
+{
+  "enabledPlugins": {
+    "typescript-lsp@claude-plugins-official": false
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "sleep 1" }]
+      }
+    ]
+  }
+}

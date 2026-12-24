@@ -1,0 +1,21 @@
+{
+  "name": "effect-lsp",
+  "description": "TypeScript language server with Effect diagnostics, from this project's tsrs",
+  "version": "0.0.0",
+  "lspServers": {
+    "tsrs": {
+      "command": "mise",
+      "args": ["exec", "-C", "${CLAUDE_PROJECT_DIR}", "--", "bun", "tasks/main.ts", "lsp"],
+      "extensionToLanguage": {
+        ".ts": "typescript",
+        ".tsx": "typescriptreact",
+        ".mts": "typescript",
+        ".cts": "typescript",
+        ".js": "javascript",
+        ".jsx": "javascriptreact",
+        ".mjs": "javascript",
+        ".cjs": "javascript"
+      }
+    }
+  }
+}
