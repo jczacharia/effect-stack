@@ -99,13 +99,20 @@ Under a base path, UI code must build URLs from `import.meta.env.BASE_URL`, not 
 | Variable                      | Default                                   | Effect                                                                                                           |
 | ----------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `AUTH_BASE_URL`               | None; locally, each request's address     | The app's public address, such as `https://cafe.example.com`. Scheme and host only, and https when deployed.     |
-| `AUTH_GOOGLE_ENABLED`         | `false`                                   | Turns Google sign-in on. The settings are checked, but Google sign-in itself is not built yet.                   |
+| `AUTH_GOOGLE_ENABLED`         | `false`                                   | Turns Google sign-in on. The login page has no Google button yet.                                                |
 | `AUTH_GOOGLE_CLIENT_ID`       | None                                      | Needed when Google is on.                                                                                        |
 | `AUTH_GOOGLE_CLIENT_SECRET`   | None                                      | Needed when Google is on.                                                                                        |
 | `AUTH_GOOGLE_ALLOWED_DOMAINS` | Empty                                     | Google Workspace domains that may sign in, separated by commas. Google needs an entry here or in the next one.   |
 | `AUTH_GOOGLE_ALLOWED_EMAILS`  | Empty                                     | Single addresses that may sign in, separated by commas.                                                          |
 | `AUTH_PASSWORD_ENABLED`       | `true` under `mise run dev`, else `false` | Turns email and password sign-in on. Nobody can sign up, so a deployed app needs its own way to create accounts. |
 | `AUTH_ADMIN_EMAILS`           | Empty                                     | Addresses that will get the `admin` role, separated by commas. It doesn't let anyone sign in. Not used yet.      |
+
+To get a client id and secret, create an OAuth client for a web application in the Google Cloud console. Give it one redirect address for each place the app runs, because Google only accepts exact matches:
+
+- `http://localhost:1337/api/auth/callback/google` for `mise run dev`
+- `<AUTH_BASE_URL>/api/auth/callback/google` for each deployed app
+
+`mise run dev` always serves the app on port 1337. If something else uses that port, the app does not start and the log says why.
 
 Never set `ALCHEMY_DEV` yourself. A deploy refuses it, because the deployed app would act as if it ran locally and create an account whose password is public.
 

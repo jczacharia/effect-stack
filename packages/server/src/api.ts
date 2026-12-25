@@ -23,6 +23,8 @@ export default class Api extends Cloudflare.Worker<Api>()(
     compatibility,
     // ObservabilityLive adds `traces`. A different value here would fail the deploy.
     observability: { enabled: true, logs },
+    // Leaves 1337 to the Website, which needs it. People never open this one.
+    dev: { port: 1338 },
   },
   Effect.gen(function* () {
     const handler = yield* HttpRouter.toHttpEffect(Layer.merge(apiRoutes, authRoutes));

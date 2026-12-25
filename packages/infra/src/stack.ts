@@ -94,6 +94,9 @@ export const App = Cloudflare.Website.Vite("App", {
     onSome: ({ domain, routes }) => ({ domain, routes }),
   }),
   compatibility,
+  // Stop if the port is taken, instead of moving to the next one. Google only sends people back to
+  // the exact address it knows.
+  dev: { port: 1337, strictPort: true },
   observability: {
     enabled: true,
     logs,

@@ -25,18 +25,20 @@ const attempt = <A>(run: () => Promise<A>) =>
 /** Creates the local account, or whatever part of it is missing. */
 export const ensureLocalUser = Effect.fn("Auth.ensureLocalUser")(function* (
   context: Promise<{
+    readonly adapter: Pick<AuthContext["adapter"], "create">;
     readonly internalAdapter: AuthContext["internalAdapter"];
     readonly password: Pick<AuthContext["password"], "hash">;
   }>,
 ) {
   const { email, password, name } = LOCAL_USER;
-  const { internalAdapter: users, password: passwords } = yield* attempt(() => context);
+  const { adapter, internalAdapter: users, password: passwords } = yield* attempt(() => context);
   const found = yield* attempt(() => users.findUserByEmail(email));
-  // Public sign-up is closed, so this goes around its route.
+  // Straight into the table: nobody can sign up, and `googleSignIn.ts` refuses every user who
+  // doesn't come from Google.
   const user =
     found?.user ??
     (yield* attempt(() =>
-      users.createUser({ email, name, emailVerified: true }, { method: "email-password" }),
+      adapter.create({ model: "user", data: { email, name, emailVerified: true } }),
     ));
   const existing = yield* attempt(() => users.findCredentialAccount(user.id));
   if (Predicate.isNotNull(existing)) return;

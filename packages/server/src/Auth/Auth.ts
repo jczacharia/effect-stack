@@ -9,6 +9,8 @@ import type * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import type * as Redacted from "effect/Redacted";
 import { authLogger } from "./authLogger.ts";
+import { banOnly } from "./banOnly.ts";
+import { googleProvider, onlyAllowedGoogleAccounts } from "./googleSignIn.ts";
 import { ensureLocalUser, type LocalUserFailed } from "./LocalUser.ts";
 
 /** Google sign-in, and who may use it. At least one of the two lists has an entry. */
@@ -57,6 +59,11 @@ export class Auth extends Context.Service<
           baseURL: settings.baseURL,
           ...(Predicate.isUndefined(settings.secret) ? {} : { secret: settings.secret }),
           emailAndPassword: { enabled: settings.passwordEnabled, disableSignUp: true },
+          socialProviders: googleProvider(settings.google),
+          user: { validateUserInfo: onlyAllowedGoogleAccounts(settings.google) },
+          // Someone with the same address in two places is not known to be the same person.
+          account: { accountLinking: { enabled: false } },
+          plugins: [banOnly],
           // No `level`: setting it makes Better Auth log each refusal twice.
           logger,
         });
