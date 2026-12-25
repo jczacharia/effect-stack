@@ -2,8 +2,6 @@ import * as Array from "effect/Array";
 import * as Argument from "effect/cli/Argument";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import * as ChildProcess from "effect/process/ChildProcess";
-import { serve } from "./relay.ts";
 import { repos } from "./repos.ts";
 import { Updater } from "./update.ts";
 import { Vendor } from "./vendor.ts";
@@ -54,19 +52,7 @@ const update = Command.make(
   ]),
 );
 
-const lsp = Command.make(
-  "lsp",
-  {},
-  Effect.fn("Cli.lsp")(function* () {
-    yield* serve(ChildProcess.make("tsrs", ["--lsp", "--stdio"], { stderr: "inherit" }));
-  }),
-).pipe(
-  Command.withDescription(
-    "Run the project's language server for Claude Code, over stdin and stdout",
-  ),
-);
-
 export const cli = Command.make("tasks").pipe(
   Command.withDescription("Tasks for working on this repository"),
-  Command.withSubcommands([update, syncRepos, lsp]),
+  Command.withSubcommands([update, syncRepos]),
 );

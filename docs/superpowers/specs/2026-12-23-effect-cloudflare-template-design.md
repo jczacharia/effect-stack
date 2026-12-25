@@ -138,7 +138,7 @@ Asked for on 2026-12-25, to show the whole path in the UI. A requested report ha
 
 `SessionLive` runs once, when a live read connects. Ending a session or key does not close reads that are already open. Two checks together do:
 
-- `SessionLive` calls `Domain.setExpiry` with a time 1 minute ahead, or the session's own end if that is sooner. Domain then closes the read and the page reconnects through `SessionLive`, so a lost session, a ban or a new role takes effect within a minute. Not tried by us; `beep-effect/inventory-import` does the same.
+- `SessionLive` calls `Domain.setExpiry` with a time 1 minute ahead. Domain then closes the read and the page reconnects through `SessionLive`, so a lost session, a ban or a new role takes effect within a minute. Tried in tests with the in-memory host; not yet on Durable Objects.
 - Views with sensitive data also check the session or key, the ban and the role in `validate`, which runs before every push. Tried for a deleted session and a deleted key: the next change ended the read in about 0.1 s and was not sent. Each watcher adds a D1 query to that record's updates, one after another, so use it only where a minute is too long.
 
 Serving a view serves five reads: `get`, `snapshot`, `list`, `watch` and `events`. `validate` judges all of them. `list` and `events` send the events themselves, not the view's state, unless the view declares `events` and `emit`.

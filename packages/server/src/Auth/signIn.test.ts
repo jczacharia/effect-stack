@@ -16,6 +16,7 @@ import * as Schema from "effect/Schema";
 import { Auth, type AuthSettings, type GoogleSettings } from "./Auth.ts";
 import { authRoutes } from "./authRoutes.ts";
 import { LOCAL_USER } from "./LocalUser.ts";
+import { meRoute } from "./meRoute.ts";
 
 const local: AuthSettings = {
   baseURL: undefined,
@@ -31,7 +32,10 @@ type Tables = Record<string, Array<object>>;
 
 /** The Worker's sign-in routes on a real HTTP server. The database starts empty unless given. */
 const served = (settings: AuthSettings, tables: Tables = {}) =>
-  HttpRouter.serve(authRoutes, { disableLogger: true, disableListenLog: true }).pipe(
+  HttpRouter.serve(Layer.merge(authRoutes, meRoute), {
+    disableLogger: true,
+    disableListenLog: true,
+  }).pipe(
     Layer.provide(Auth.layer(settings).pipe(Layer.provide(Memory(tables)))),
     Layer.provideMerge(NodeHttpServer.layerTest),
     Layer.provideMerge(RuntimeContext.phantom),
@@ -52,26 +56,37 @@ const call = Effect.fnUntraced(function* (
   return { response, body: yield* response.json };
 });
 
+const statusOf = Effect.fnUntraced(function* (
+  request: HttpClientRequest.HttpClientRequest,
+  cookie: string,
+) {
+  const client = yield* HttpClient.HttpClient;
+  const response = yield* client.execute(
+    request.pipe(HttpClientRequest.setHeaders({ cookie, "content-type": "application/json" })),
+  );
+  return response.status;
+});
+
 const credentials = { email: LOCAL_USER.email, password: LOCAL_USER.password };
 
 layer(served(local))("signing in locally", (it) => {
   it.effect("credentials give a session, and logging out ends it on the server", () =>
     Effect.gen(function* () {
-      const before = yield* call("/api/auth/get-session", {});
+      const before = yield* call("/api/me", {});
       assert.isNull(before.body);
 
       const signedIn = yield* call("/api/auth/sign-in/email", { body: credentials });
       assert.strictEqual(signedIn.response.status, 200);
       const cookie = Cookies.toCookieHeader(signedIn.response.cookies);
 
-      const during = yield* call("/api/auth/get-session", { cookie });
-      assert.nestedPropertyVal(during.body, "user.email", LOCAL_USER.email);
+      const during = yield* call("/api/me", { cookie });
+      assert.propertyVal(during.body, "name", LOCAL_USER.name);
 
       const signedOut = yield* call("/api/auth/sign-out", { body: {}, cookie });
       assert.strictEqual(signedOut.response.status, 200);
 
       // The old cookie, as someone who copied it would send it.
-      const after = yield* call("/api/auth/get-session", { cookie });
+      const after = yield* call("/api/me", { cookie });
       assert.isNull(after.body);
     }),
   );
@@ -85,7 +100,7 @@ layer(served(local))("signing in locally", (it) => {
         assert.isTrue(cookie.options?.httpOnly);
         assert.strictEqual(cookie.options?.sameSite?.toLowerCase(), "lax");
       }
-      const session = yield* call("/api/auth/get-session", {});
+      const session = yield* call("/api/me", {});
       assert.strictEqual(session.response.headers["cache-control"], "no-store");
     }),
   );
@@ -104,12 +119,38 @@ layer(served(local))("signing in locally", (it) => {
     }),
   );
 
-  it.effect("nobody can create their own account", () =>
+  // Nobody can create their own account, read a session token, or change the address that decides
+  // who is an admin.
+  it.effect.each([
+    "sign-up/email",
+    "change-email",
+    "change-password",
+    "update-user",
+    "delete-user",
+    "link-social",
+    "request-password-reset",
+    "update-session",
+    "admin/ban-user",
+    "admin/impersonate-user",
+    "admin/set-role",
+  ])("someone signed in can't call Better Auth's %s", (route) =>
     Effect.gen(function* () {
-      const body = { email: "new@example.com", password: "long enough password", name: "New" };
-      const { response } = yield* call("/api/auth/sign-up/email", { body });
-      assert.strictEqual(response.status, 400);
+      const signedIn = yield* call("/api/auth/sign-in/email", { body: credentials });
+      const cookie = Cookies.toCookieHeader(signedIn.response.cookies);
+      const status = yield* statusOf(HttpClientRequest.post(`/api/auth/${route}`), cookie);
+      assert.strictEqual(status, 404);
     }),
+  );
+
+  it.effect.each(["get-session", "list-sessions", "list-accounts"])(
+    "someone signed in can't read Better Auth's %s",
+    (route) =>
+      Effect.gen(function* () {
+        const signedIn = yield* call("/api/auth/sign-in/email", { body: credentials });
+        const cookie = Cookies.toCookieHeader(signedIn.response.cookies);
+        const status = yield* statusOf(HttpClientRequest.get(`/api/auth/${route}`), cookie);
+        assert.strictEqual(status, 404);
+      }),
   );
 
   it.effect("a body over the limit is refused", () =>
@@ -189,7 +230,7 @@ const signInWithGoogle = Effect.fnUntraced(function* (profile: object) {
     state: address.searchParams.get("state") ?? "",
   });
   const client = yield* HttpClient.HttpClient;
-  const back = HttpClientRequest.get(`/api/auth/callback/google?${query}`).pipe(
+  const back = HttpClientRequest.get(`/api/auth/callback/google?${query.toString()}`).pipe(
     HttpClientRequest.setHeaders({ cookie: Cookies.toCookieHeader(started.cookies) }),
   );
   const response = yield* client
@@ -217,8 +258,8 @@ describe("signing in with Google", () => {
       const landed = yield* signInWithGoogle(employee);
       assert.isNull(landed.error);
       assert.strictEqual(landed.page, "/");
-      const session = yield* call("/api/auth/get-session", { cookie: landed.cookie });
-      assert.nestedPropertyVal(session.body, "user.email", employee.email);
+      const session = yield* call("/api/me", { cookie: landed.cookie });
+      assert.propertyVal(session.body, "name", employee.name);
     }).pipe(Effect.provide(served(withGoogle))),
   );
 
@@ -283,29 +324,6 @@ describe("signing in with Google", () => {
       assert.strictEqual(response.status, 404);
       assert.propertyVal(body, "code", "ID_TOKEN_NOT_SUPPORTED");
     }).pipe(Effect.provide(served(withGoogle))),
-  );
-});
-
-layer(served(local))("the admin plugin", (it) => {
-  it.effect.each([
-    "ban-user",
-    "create-user",
-    "impersonate-user",
-    "remove-user",
-    "set-role",
-    "set-user-password",
-    "unban-user",
-    "update-user",
-  ])("has no route for %s", (route) =>
-    Effect.gen(function* () {
-      const client = yield* HttpClient.HttpClient;
-      const response = yield* client.execute(
-        HttpClientRequest.post(`/api/auth/admin/${route}`).pipe(
-          HttpClientRequest.bodyJsonUnsafe({}),
-        ),
-      );
-      assert.strictEqual(response.status, 404);
-    }),
   );
 });
 

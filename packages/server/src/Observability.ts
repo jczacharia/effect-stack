@@ -45,7 +45,7 @@ export const redactedNames = Layer.succeed(UrlParams.CurrentRedactedNames, [
   "token",
 ]);
 
-const LoggerLive = Layer.unwrap(Effect.map(ALCHEMY_DEV, loggerLayer)).pipe(Layer.orDie);
+const LoggerLive = ALCHEMY_DEV.pipe(Effect.map(loggerLayer), Layer.unwrap, Layer.orDie);
 
 export const ObservabilityLive = Layer.mergeAll(
   Cloudflare.Telemetry({ headSamplingRate: 1, persist: true }),

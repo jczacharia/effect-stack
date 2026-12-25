@@ -1,9 +1,10 @@
+import { SignedInUser } from "@app/domain/model";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 import { Command, Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { AuthApi, SignedInUser } from "@/Auth/AuthApi";
+import { AuthApi } from "@/Auth/AuthApi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 

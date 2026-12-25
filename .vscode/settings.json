@@ -6,25 +6,41 @@
   "js/ts.preferences.importModuleSpecifier": "non-relative",
 
   // reference-repos/ stays visible in the file tree, but search, file watching and auto-import skip it.
-  "search.exclude": { "reference-repos/**": true },
-  "files.watcherExclude": { "reference-repos/**": true },
-  "js/ts.preferences.autoImportFileExcludePatterns": ["reference-repos/**"],
+  "files.watcherExclude": {
+    "**/reference-repos/**": true,
+    "**/.claude/**": true,
+    "**/.alchemy/**": true,
+    "**/node_modules/**": true,
+    "**/.git/**": true
+  },
+  "search.exclude": {
+    "**/reference-repos/**": true,
+    "**/.claude/**": true,
+    "**/.alchemy/**": true
+  },
+  "js/ts.preferences.autoImportFileExcludePatterns": ["**/reference-repos/**"],
 
   // reference-repos/ has its own Oxlint and Oxfmt configs, which would replace ours in there.
   "oxc.disableNestedConfig": true,
   "oxc.fmt.disableNestedConfig": true,
+  "oxc.enable": true,
+  "oxc.enable.oxfmt": true,
+  "oxc.lint.run": "onSave",
 
-  "editor.defaultFormatter": "oxc.oxc-vscode",
   "[javascript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[javascriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[typescript]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[typescriptreact]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[json]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "[jsonc]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
+
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" },
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",
+
   "editor.rulers": [100],
-  "editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" },
+
   "css.lint.unknownAtRules": "ignore",
   "tailwindCSS.experimental.classRegex": [
     "(?:^|\\W)(?:cva|cn|cx|clsx|class|classes)\\([\\s\\S]*?['\"`]([^'\"`]*)['\"`][\\s\\S]*?\\)"

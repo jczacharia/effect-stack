@@ -111,7 +111,7 @@ Don't treat every failed span as a fault. RPC marks its span as failed for an ex
 
 The model already records a span for every command, view, policy, saga, projection and query. It also gives their logs the same `domain.*` fields. `[alchemy]`
 
-- **Use `Effect.fnUntraced` for handlers.** `Effect.fn` with a name adds a second span inside the engine's span. Alchemy's documentation uses an unnamed `Effect.fn`, which our lint rule refuses.
+- **Use `Effect.fnUntraced` for handlers.** `Effect.fn` with a name adds a second span inside the engine's span. Alchemy's documentation uses an unnamed `Effect.fn`, which adds no span either.
 - **Annotate what you need.** The model records nothing from a command, an event or a query unless a handler asks:
 
   ```ts

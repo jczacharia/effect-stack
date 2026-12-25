@@ -36,7 +36,7 @@ const registry = (update: string) =>
         if (!ChildProcess.isStandardCommand(command) || !Equal.equals(command.command, "bun")) {
           return real.spawn(command);
         }
-        const args = command.args.join(" ");
+        const args = command.args.map(String).join(" ");
         if (args.startsWith("pm view ")) {
           return real.spawn(ChildProcess.make("echo", ["2.0.0"], command.options));
         }

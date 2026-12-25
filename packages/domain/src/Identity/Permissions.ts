@@ -52,7 +52,7 @@ const reasons: { readonly [Tag in Action["_tag"]]: string } = {
 export const authorize = Effect.fn("Permissions.authorize")(function* (action: Action) {
   const actor = yield* CurrentActor;
   if (!isAllowed(actor, action)) {
-    return yield* new Forbidden({ reason: reasons[action._tag] });
+    return yield* Forbidden.make({ reason: reasons[action._tag] });
   }
   return actor;
 });
@@ -62,5 +62,5 @@ export const personBehind = (actor: Actor): Effect.Effect<UserId, Forbidden> =>
   Actor.match(actor, {
     User: ({ userId }) => Effect.succeed(userId),
     Agent: ({ userId }) => Effect.succeed(userId),
-    System: () => new Forbidden({ reason: "This needs a person, or an agent acting for one." }),
+    System: () => Forbidden.make({ reason: "This needs a person, or an agent acting for one." }),
   });

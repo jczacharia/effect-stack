@@ -7,8 +7,8 @@
   },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
-    "effect": "catalog:",
-    "effect-oxlint": "catalog:"
+    "@oxlint/plugins": "catalog:",
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",

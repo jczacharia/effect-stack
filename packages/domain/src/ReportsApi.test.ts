@@ -29,7 +29,7 @@ const SessionTest = Layer.succeed(Session, (effect, { headers }) =>
     effect,
     CurrentActor,
     Schema.decodeUnknownEffect(ActorHeader)(headers["x-test-actor"]).pipe(
-      Effect.mapError(() => new Unauthorized({})),
+      Effect.mapError(() => Unauthorized.make({})),
     ),
   ),
 );
@@ -85,8 +85,8 @@ const refusedReads = (status: StatusClient, reportId: ReportRequestId) =>
       get: Effect.flip(status.get(reportId)),
       snapshot: Effect.flip(status.snapshot(reportId)),
       list: Effect.flip(status.list(reportId)),
-      watch: Effect.flip(Stream.runHead(status.watch(reportId))),
-      events: Effect.flip(Stream.runHead(status.events(reportId))),
+      watch: status.watch(reportId).pipe(Stream.runHead, Effect.flip),
+      events: status.events(reportId).pipe(Stream.runHead, Effect.flip),
     } satisfies { readonly [Read in keyof StatusClient]: unknown },
     { concurrency: "unbounded" },
   );
@@ -176,7 +176,7 @@ layer(World)("ReportsApi", (it) => {
       const reports = yield* ReportRequest;
       const result = ReportResult.cases.Ready.make({});
       yield* reports
-        .send(new RecordReportResult({ reportId, result }))
+        .send(RecordReportResult.make({ reportId, result }))
         .pipe(Effect.provideService(CurrentActor, System.make({})));
       const statuses = yield* Fiber.join(seen);
       assert.strictEqual(statuses.at(-1), "ready");

@@ -1,9 +1,9 @@
 -- Neovim project config. Neovim runs it when 'exrc' is on (`vim.o.exrc = true` in your init.lua)
 -- and you have trusted this file (`:trust`). LazyVim users get the same setup from `.lazy.lua`.
 --
--- Makes the workspace tsrs, patched with Effect diagnostics by `effect-tsgo patch --tsrs` on
--- install, the only TypeScript language server, so the editor reports what `mise run typecheck`
--- reports. Other TypeScript servers would run a checker without the Effect diagnostics.
+-- The workspace tsrs is the only TypeScript language server, so the editor reports what
+-- `mise run typecheck` reports. The workspace Oxlint reports what `mise run lint` reports,
+-- including the Effect diagnostics.
 
 local root = vim.fs.dirname(vim.fs.abspath(debug.getinfo(1, "S").source:sub(2)))
 local others = { "tsc", "tsgo", "ts_ls", "tsserver", "vtsls" }
@@ -21,7 +21,18 @@ vim.lsp.config("tsrs", {
     end
   end,
 })
-vim.lsp.enable("tsrs")
+vim.lsp.config("oxlint", {
+  cmd = { vim.fs.joinpath(root, "node_modules/.bin/oxlint"), "--lsp" },
+  filetypes = { "javascript", "javascriptreact", "typescript", "typescriptreact" },
+  root_dir = vim.lsp.config.tsrs.root_dir,
+  -- reference-repos/ has its own Oxlint configs, which would replace ours in there.
+  settings = { disableNestedConfig = true },
+  before_init = function(params, config)
+    params.initializationOptions =
+      { { workspaceUri = vim.uri_from_fname(root), options = config.settings } }
+  end,
+})
+vim.lsp.enable({ "tsrs", "oxlint" })
 vim.lsp.enable(others, false)
 
 -- Plugins that enable servers after this file runs (mason-lspconfig, for one) can still start

@@ -17,7 +17,7 @@ import { Vendor } from "./vendor.ts";
 
 const run = Command.runWith(cli, { version: "0.0.0" });
 
-const failure = new CommandFailed({ command: "git subtree add", exitCode: 1 });
+const failure = CommandFailed.make({ command: "git subtree add", exitCode: 1 });
 
 // Writes each repo's name into `synced` instead of running git, and "dependencies" for an update.
 const recordingVendor = (synced: Ref.Ref<ReadonlyArray<string>>, failOn?: string) => {

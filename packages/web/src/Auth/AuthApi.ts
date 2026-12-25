@@ -1,3 +1,4 @@
+import { SignedInUser } from "@app/domain/model";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -9,10 +10,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
-
-/** Who is signed in, as the page shows it. What they may do is decided by the server. */
-export const SignedInUser = Schema.Struct({ name: Schema.String, email: Schema.String });
-export type SignedInUser = typeof SignedInUser.Type;
 
 export class WrongCredentials extends Schema.TaggedError<
   WrongCredentials,
@@ -30,7 +27,7 @@ export interface Credentials {
   readonly password: Redacted.Redacted<string>;
 }
 
-const SessionAnswer = Schema.NullOr(Schema.Struct({ user: SignedInUser }));
+const Me = Schema.NullOr(SignedInUser);
 
 /**
  * Signing in and out. The session is a cookie that scripts can't read, so the page never holds it:
@@ -57,29 +54,29 @@ export class AuthApi extends Context.Service<
             HttpClientRequest.post(`${url}/${path}`).pipe(HttpClientRequest.bodyJsonUnsafe(body)),
           );
 
-        const unavailable = () => new AuthUnavailable();
+        const unavailable = () => AuthUnavailable.make();
 
-        const currentUser = client.get(`${url}/get-session`).pipe(
+        const currentUser = client.get(`${url}/me`).pipe(
           Effect.flatMap(HttpClientResponse.filterStatusOk),
-          Effect.flatMap(HttpClientResponse.schemaBodyJson(SessionAnswer)),
-          Effect.map((answer) => Option.map(Option.fromNullOr(answer), ({ user }) => user)),
+          Effect.flatMap(HttpClientResponse.schemaBodyJson(Me)),
+          Effect.map((answer) => Option.fromNullOr(answer)),
           Effect.timeout("10 seconds"),
           Effect.mapError(unavailable),
         );
 
         const logIn = Effect.fn("AuthApi.logIn")(function* (credentials: Credentials) {
-          const response = yield* post("sign-in/email", {
+          const response = yield* post("auth/sign-in/email", {
             email: credentials.email,
             password: Redacted.value(credentials.password),
           }).pipe(Effect.timeout("10 seconds"), Effect.mapError(unavailable));
-          if (Equal.equals(response.status, 401)) return yield* new WrongCredentials();
+          if (Equal.equals(response.status, 401)) return yield* WrongCredentials.make();
           // Ask who we are, and don't trust the answer above: this also proves the cookie was kept.
           return yield* Effect.flatMap(currentUser, Effect.fromOption).pipe(
             Effect.mapError(unavailable),
           );
         });
 
-        const logOut = post("sign-out", {}).pipe(
+        const logOut = post("auth/sign-out", {}).pipe(
           Effect.flatMap(HttpClientResponse.filterStatusOk),
           Effect.timeout("10 seconds"),
           Effect.mapError(unavailable),
@@ -90,6 +87,6 @@ export class AuthApi extends Context.Service<
       }),
     ).pipe(Layer.provide(FetchHttpClient.layer));
 
-  /** Under the Website's base path, e.g. `/app/api/auth`. */
-  static readonly layer = AuthApi.layerAt(`${import.meta.env.BASE_URL}api/auth`);
+  /** Under the Website's base path, e.g. `/app/api`. */
+  static readonly layer = AuthApi.layerAt(`${import.meta.env.BASE_URL}api`);
 }

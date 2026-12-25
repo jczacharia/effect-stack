@@ -13,7 +13,9 @@ export class AppClient extends Context.Service<
 >()("starter/ui/AppClient") {
   /** Builds a client that posts to `url`. Tests point it at an in-memory server. */
   static readonly layerAt = (url: string) =>
-    Layer.effect(AppClient, RpcClient.make(AppRpcs)).pipe(
+    AppRpcs.pipe(
+      RpcClient.make,
+      Layer.effect(AppClient),
       Layer.provide(RpcClient.layerProtocolHttp({ url })),
       Layer.provide([FetchHttpClient.layer, RpcSerialization.layerJson]),
     );

@@ -35,7 +35,7 @@ export const readPin = Effect.fn("Pins.readPin")(function* (manifest: string, na
   const found = workspaces?.catalog?.[name] ?? "nothing";
   if (!exactVersion.test(found)) {
     // Yielding a tagged error fails the Effect; `return` tells TypeScript nothing runs after it.
-    return yield* new PinError({ package: name, found });
+    return yield* PinError.make({ package: name, found });
   }
   return found;
 });

@@ -4,7 +4,13 @@ Bun applies these patches on install through `patchedDependencies` in the root `
 
 Every patch needs an entry here. Inside the patched code, mark the change with a `PATCH:` comment.
 
-No patches are active.
+## Active
+
+### `@alchemy.run/domain@2.0.0-beta.88`: a refused live read hangs on Node
+
+When a live read is refused, the in-memory host writes the refusal to the WebSocket and never reads from it. On Node the socket opens only once something reads, so the refusal is never sent and the client waits. The patch reads while it refuses, as the host already does for an accepted read. Upstream tests on Bun, where the socket opens at once.
+
+Only our tests use this code. On Cloudflare, Durable Objects take another path, which has no such bug by our reading of it. `packages/server/src/Auth/Session.test.ts` fails without the patch.
 
 ## Retired
 

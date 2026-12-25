@@ -43,21 +43,21 @@ export class ReportRequest extends Domain.Aggregate("ReportRequest", {
       const ownerId = yield* personBehind(requestedBy);
       return yield* ReportState.match(report, {
         New: () =>
-          Effect.succeed([new ReportRequested({ days: command.days, ownerId, requestedBy })]),
-        Requested: () => new AlreadyRequested(),
-        Ready: () => new AlreadyRequested(),
-        Failed: () => new AlreadyRequested(),
+          Effect.succeed([ReportRequested.make({ days: command.days, ownerId, requestedBy })]),
+        Requested: () => AlreadyRequested.make(),
+        Ready: () => AlreadyRequested.make(),
+        Failed: () => AlreadyRequested.make(),
       });
     }),
     RecordReportResult: Effect.fnUntraced(function* (report, command) {
       yield* authorize(Action.cases.RecordReportResult.make({}));
       return yield* ReportState.match(report, {
-        New: () => new NotRequested(),
+        New: () => NotRequested.make(),
         Requested: () =>
           Effect.succeed(
             ReportResult.match(command.result, {
-              Ready: () => [new ReportReady({})],
-              Failed: ({ reason }) => [new ReportFailed({ reason })],
+              Ready: () => [ReportReady.make({})],
+              Failed: ({ reason }) => [ReportFailed.make({ reason })],
             }),
           ),
         // No events: the first result stands, and hearing it twice is fine.

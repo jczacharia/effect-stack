@@ -76,7 +76,7 @@ it.effect("authorize refuses with a reason", () =>
     );
     assert.deepStrictEqual(
       refused,
-      new Forbidden({ reason: "Only its owner or an admin can see this report." }),
+      Forbidden.make({ reason: "Only its owner or an admin can see this report." }),
     );
   }),
 );

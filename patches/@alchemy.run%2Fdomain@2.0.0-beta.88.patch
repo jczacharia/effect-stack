@@ -1,0 +1,66 @@
+diff --git a/lib/Watch.js b/lib/Watch.js
+index f0c89c9996e0bc5126013777b2975009fc3b4675..9a6e84b5c6bec20d08bd8d7c4b6360c06f3e7698 100644
+--- a/lib/Watch.js
++++ b/lib/Watch.js
+@@ -169,12 +169,16 @@ export const serveSocket = (subscription, push, changes) => Effect.gen(function*
+     const writer = yield* socket.writer;
+     let current = subscription;
+     const send = (message) => writer.write(JSON.stringify({ ...message, cursor: current.cursor }));
++    // The client closed: stop pushing.
++    const closed = Effect.scoped(Effect.flatMap(socket.reader, ({ pull }) => Effect.forever(pull))).pipe(Effect.ignore);
+     if (subscription.refused !== undefined) {
+-        yield* send({
++        // PATCH: read while refusing. On Node the socket opens only once something reads from it.
++        const refusing = send({
+             _tag: "Exit",
+             requestId: subscription.requestId,
+             exit: subscription.refused,
+         }).pipe(Effect.andThen(writer.write(new Socket.CloseEvent(1000, ""))), Effect.ignore);
++        yield* Effect.raceFirst(refusing, closed);
+         return HttpServerResponse.empty({ status: 101 });
+     }
+     // Deliver one push; whether the read ended.
+@@ -208,8 +212,6 @@ export const serveSocket = (subscription, push, changes) => Effect.gen(function*
+         yield* changes.pipe(Stream.mapEffect(() => onChange), Stream.takeUntil((done) => done), Stream.runDrain);
+     });
+     const pushes = Effect.raceFirst(pushing, expires).pipe(Effect.andThen(Effect.suspend(() => writer.write(new Socket.CloseEvent(closeCode, "")))), Effect.catchCause(() => writer.write(new Socket.CloseEvent(1011, "Domain could not push to this read"))), Effect.ignore);
+-    // The client closed: stop pushing.
+-    const closed = Effect.scoped(Effect.flatMap(socket.reader, ({ pull }) => Effect.forever(pull))).pipe(Effect.ignore);
+     yield* Effect.raceFirst(pushes, closed);
+     return HttpServerResponse.empty({ status: 101 });
+ }).pipe(Effect.scoped);
+diff --git a/src/Watch.ts b/src/Watch.ts
+index 8d603b8631e8570b9565b19413b22e595c585e36..eda6aac49eb66ecbaea33203d1dad54274377d07 100644
+--- a/src/Watch.ts
++++ b/src/Watch.ts
+@@ -303,12 +303,18 @@ export const serveSocket = (
+     let current = subscription;
+     const send = (message: Json) =>
+       writer.write(JSON.stringify({ ...(message as object), cursor: current.cursor }));
++    // The client closed: stop pushing.
++    const closed = Effect.scoped(
++      Effect.flatMap(socket.reader, ({ pull }) => Effect.forever(pull)),
++    ).pipe(Effect.ignore);
+     if (subscription.refused !== undefined) {
+-      yield* send({
++      // PATCH: read while refusing. On Node the socket opens only once something reads from it.
++      const refusing = send({
+         _tag: "Exit",
+         requestId: subscription.requestId,
+         exit: subscription.refused,
+       }).pipe(Effect.andThen(writer.write(new Socket.CloseEvent(1000, ""))), Effect.ignore);
++      yield* Effect.raceFirst(refusing, closed);
+       return HttpServerResponse.empty({ status: 101 });
+     }
+     // Deliver one push; whether the read ended.
+@@ -350,10 +356,6 @@ export const serveSocket = (
+       ),
+       Effect.ignore,
+     );
+-    // The client closed: stop pushing.
+-    const closed = Effect.scoped(
+-      Effect.flatMap(socket.reader, ({ pull }) => Effect.forever(pull)),
+-    ).pipe(Effect.ignore);
+     yield* Effect.raceFirst(pushes, closed);
+     return HttpServerResponse.empty({ status: 101 });
+   }).pipe(Effect.scoped);

@@ -157,7 +157,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
       assert.deepStrictEqual(
         own,
         [],
-        `Put the version of ${own} in workspaces.catalog in the root package.json, and write "catalog:" in the package. For our own packages write "workspace:*".`,
+        `Put the version of ${own.join(", ")} in workspaces.catalog in the root package.json, and write "catalog:" in the package. For our own packages write "workspace:*".`,
       );
     }),
   );
@@ -188,7 +188,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
       assert.deepStrictEqual(
         unchecked,
         [],
-        `Give ${unchecked} the typecheck script "${typecheck}".`,
+        `Give ${unchecked.join(", ")} the typecheck script "${typecheck}".`,
       );
     }),
   );
@@ -221,13 +221,13 @@ layer(NodeServices.layer)("dependencies", (it) => {
         .map(({ folder }) => folder);
       assert.deepStrictEqual(
         ownRoot,
-        ["tasks"],
-        "Only tasks sets rootDir. Elsewhere it would let a package import another's files by path.",
+        [],
+        "Don't set rootDir. It would let a package import another's files by path.",
       );
       const shared = yield* read("tsconfig.base.json");
       const guards = ['"moduleDetection": "force"', '"rootDir": "${configDir}"'];
       const missing = guards.filter((setting) => !shared.includes(setting));
-      assert.deepStrictEqual(missing, [], `Put back in tsconfig.base.json: ${missing}`);
+      assert.deepStrictEqual(missing, [], `Put back in tsconfig.base.json: ${missing.join(", ")}`);
     }),
   );
 
@@ -239,7 +239,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
           .filter((key) => key in listed)
           .map((key) => `${listed.name}: ${key}`),
       );
-      assert.deepStrictEqual(found, [], `Use dependencies or devDependencies: ${found}`);
+      assert.deepStrictEqual(found, [], `Use dependencies or devDependencies: ${found.join(", ")}`);
     }),
   );
 
@@ -250,9 +250,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
         packages,
         Effect.fnUntraced(function* ({ folder }) {
           const entries = yield* fs.readDirectory(folder);
-          const others = entries.filter(
-            (entry) => !["src", "fixtures", "node_modules"].includes(entry),
-          );
+          const others = entries.filter((entry) => !["src", "node_modules"].includes(entry));
           const nested = yield* Effect.forEach(
             others,
             Effect.fnUntraced(function* (entry) {
@@ -270,7 +268,11 @@ layer(NodeServices.layer)("dependencies", (it) => {
         { concurrency: 1 },
       );
       const misplaced = Array.flatten(found);
-      assert.deepStrictEqual(misplaced, [], `Move into the package's src/: ${misplaced}`);
+      assert.deepStrictEqual(
+        misplaced,
+        [],
+        `Move into the package's src/: ${misplaced.join(", ")}`,
+      );
     }),
   );
 
@@ -296,7 +298,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
       assert.deepStrictEqual(
         written,
         [],
-        `Declaration files aren't checked. Write the types in a .ts file: ${written}`,
+        `Declaration files aren't checked. Write the types in a .ts file: ${written.join(", ")}`,
       );
     }),
   );
@@ -309,7 +311,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
         (entry) =>
           Equal.equals(entry, "src") || (entry.endsWith(".ts") && !entry.endsWith(".config.ts")),
       );
-      assert.deepStrictEqual(misplaced, [], `Move into a package: ${misplaced}`);
+      assert.deepStrictEqual(misplaced, [], `Move into a package: ${misplaced.join(", ")}`);
     }),
   );
 
@@ -325,7 +327,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
       assert.deepStrictEqual(
         forbidden,
         [],
-        `allowedAppDependencies refuses ${forbidden}. Move what both packages need into one that both may use. Change allowedAppDependencies only if the packages themselves should depend on each other.`,
+        `allowedAppDependencies refuses ${forbidden.join(", ")}. Move what both packages need into one that both may use. Change allowedAppDependencies only if the packages themselves should depend on each other.`,
       );
     }),
   );

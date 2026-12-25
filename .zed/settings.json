@@ -1,8 +1,8 @@
-// Zed project settings. TypeScript runs on the workspace tsrs, patched with Effect diagnostics by
-// `effect-tsgo patch --tsrs` on install, so the editor reports what `mise run typecheck` reports.
-// Needs the "TypeScript Language Server" (tsgo) extension, which provides the `typescript-ls`
-// server; this file points it at tsrs instead of its own TypeScript download. vtsls and
-// typescript-language-server are off because they'd check without the Effect diagnostics.
+// Zed project settings. TypeScript runs on the workspace tsrs, so the editor reports what
+// `mise run typecheck` reports. Oxlint reports what `mise run lint` does, including the Effect
+// diagnostics. Needs two extensions: "TypeScript Language Server" (tsgo), whose `typescript-ls`
+// server this file points at tsrs, and "Oxc", which runs the workspace Oxlint. vtsls and
+// typescript-language-server are off because they would report the same type errors again.
 {
   "languages": {
     "TypeScript": {
@@ -21,6 +21,10 @@
         "path": "node_modules/.bin/tsrs",
         "arguments": ["--lsp", "--stdio"]
       }
+    },
+    // reference-repos/ has its own Oxlint configs, which would replace ours in there.
+    "oxlint": {
+      "initialization_options": { "settings": { "disableNestedConfig": true } }
     }
   }
 }

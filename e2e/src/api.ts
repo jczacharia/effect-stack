@@ -66,9 +66,10 @@ export const TEST_USER = { name: "Ada", email: "ada@example.com", password: "cor
 const serveAuth = async (page: Page, basePath: string) => {
   let signedIn = false;
   const { name, email, password } = TEST_USER;
-  const auth = `**${basePath}api/auth`;
-  await page.route(`${auth}/get-session`, (route) =>
-    route.fulfill({ json: signedIn ? { user: { name, email } } : null }),
+  const api = `**${basePath}api`;
+  const auth = `${api}/auth`;
+  await page.route(`${api}/me`, (route) =>
+    route.fulfill({ json: signedIn ? { name, role: "member" } : null }),
   );
   await page.route(`${auth}/sign-in/email`, (route) => {
     const sent: { email: string; password: string } = route.request().postDataJSON();

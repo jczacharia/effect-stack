@@ -76,7 +76,10 @@ const RpcHandlers = AppRpcs.toLayer({ Greet: ({ name }) => greet(name) });
 const rpcRoute = HttpRouter.add(
   "POST",
   RPC_PATH,
-  Effect.scoped(Effect.flatten(RpcServer.toHttpEffect(AppRpcs))).pipe(
+  AppRpcs.pipe(
+    RpcServer.toHttpEffect,
+    Effect.flatten,
+    Effect.scoped,
     Effect.provide(Layer.mergeAll(RpcHandlers, RpcSerialization.layerJson)),
   ),
 ).pipe(Layer.provide(RequestBounds.layer));

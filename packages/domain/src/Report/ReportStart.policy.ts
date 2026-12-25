@@ -22,7 +22,7 @@ export const ReportStartLive = ReportStart.toLayer(
       yield* vendor.start({ reportId, days: event.days }).pipe(
         Effect.catchTag("VendorRefused", ({ reason }) =>
           reports.send(
-            new RecordReportResult({
+            RecordReportResult.make({
               reportId,
               result: ReportResult.cases.Failed.make({ reason }),
             }),

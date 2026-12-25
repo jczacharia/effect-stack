@@ -48,8 +48,8 @@ e2e/src/
   api.ts                         serves the real API routes to the page
   page.ts                        shared page checks (clean boot, CSP, focus)
 tasks/src/                       repo commands written in Effect (`update`,
-                                 `sync-repos`, the language server relay for
-                                 Claude Code), lint rules and repo checks
+                                 `sync-repos`), our own lint rules and repo
+                                 checks
 reference-repos/                 read-only source of the pinned Effect and
                                  Alchemy versions, from `mise run sync-repos`
 ```
@@ -105,7 +105,7 @@ Under a base path, UI code must build URLs from `import.meta.env.BASE_URL`, not 
 | `AUTH_GOOGLE_ALLOWED_DOMAINS` | Empty                                     | Google Workspace domains that may sign in, separated by commas. Google needs an entry here or in the next one.   |
 | `AUTH_GOOGLE_ALLOWED_EMAILS`  | Empty                                     | Single addresses that may sign in, separated by commas.                                                          |
 | `AUTH_PASSWORD_ENABLED`       | `true` under `mise run dev`, else `false` | Turns email and password sign-in on. Nobody can sign up, so a deployed app needs its own way to create accounts. |
-| `AUTH_ADMIN_EMAILS`           | Empty                                     | Addresses that will get the `admin` role, separated by commas. It doesn't let anyone sign in. Not used yet.      |
+| `AUTH_ADMIN_EMAILS`           | Empty                                     | Addresses that get the `admin` role, separated by commas. It doesn't let anyone sign in.                         |
 
 To get a client id and secret, create an OAuth client for a web application in the Google Cloud console. Give it one redirect address for each place the app runs, because Google only accepts exact matches:
 

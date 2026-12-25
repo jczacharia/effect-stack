@@ -19,13 +19,16 @@ const consoleCalls = Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect
   const console = yield* Console.Console;
   yield* effect.pipe(
     Effect.exit,
-    Effect.provideService(Console.Console, {
-      ...console,
-      log: record("log"),
-      info: record("info"),
-      warn: record("warn"),
-      error: record("error"),
-    }),
+    Effect.provideService(
+      Console.Console,
+      // Inherits the methods it doesn't replace.
+      Object.assign(Object.create(console), {
+        log: record("log"),
+        info: record("info"),
+        warn: record("warn"),
+        error: record("error"),
+      }),
+    ),
   );
   return entries;
 });
@@ -117,7 +120,7 @@ describe("observability", () => {
   it.effect("a cause with a failure and a crash logs both", () =>
     Effect.gen(function* () {
       const cause = Cause.combine(Cause.fail("refused"), Cause.die("boom"));
-      const entries = yield* reported(Effect.failCause(cause));
+      const entries = yield* cause.pipe(Effect.failCause, reported);
 
       assert.lengthOf(entries, 2);
     }),

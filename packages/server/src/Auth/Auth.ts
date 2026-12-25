@@ -1,5 +1,6 @@
 import { BetterAuth } from "@alchemy.run/better-auth";
-import type { RuntimeContext } from "alchemy";
+import type { SessionUnavailable } from "@app/domain/Identity/Session.middleware";
+import { RuntimeContext } from "alchemy";
 import type { HttpEffect } from "alchemy/Http";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -12,6 +13,7 @@ import { authLogger } from "./authLogger.ts";
 import { banOnly } from "./banOnly.ts";
 import { googleProvider, onlyAllowedGoogleAccounts } from "./googleSignIn.ts";
 import { ensureLocalUser, type LocalUserFailed } from "./LocalUser.ts";
+import { readSession, type SessionAnswer } from "./readSession.ts";
 
 /** Google sign-in, and who may use it. At least one of the two lists has an entry. */
 export interface GoogleSettings {
@@ -47,6 +49,11 @@ export class Auth extends Context.Service<
       Effect.Error<HttpEffect> | LocalUserFailed,
       Effect.Services<HttpEffect<RuntimeContext>>
     >;
+    /** Who a request is from, by its cookie. See `readSession.ts` for when to ask for `renew`. */
+    readonly session: (
+      headers: Headers,
+      options: { readonly renew: boolean },
+    ) => Effect.Effect<SessionAnswer, SessionUnavailable>;
   }
 >()("app/Auth") {
   static readonly layer = (settings: AuthSettings) =>
@@ -67,8 +74,13 @@ export class Auth extends Context.Service<
           // No `level`: setting it makes Better Auth log each refusal twice.
           logger,
         });
-        if (!settings.localUser) return { fetch: auth.fetch };
+        const session: Auth["Service"]["session"] = (headers, options) =>
+          readSession(auth.auth, settings.adminEmails, headers, options).pipe(
+            Effect.provide(RuntimeContext.phantom),
+          );
+        if (!settings.localUser) return { fetch: auth.fetch, session };
         return {
+          session,
           fetch: Effect.gen(function* () {
             const request = yield* HttpServerRequest.HttpServerRequest;
             // Here, because the database can't be reached before the first request.

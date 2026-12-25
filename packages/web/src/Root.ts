@@ -1,10 +1,11 @@
+import { SignedInUser } from "@app/domain/model";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { App } from "@/App";
-import { AuthApi, SignedInUser } from "@/Auth/AuthApi";
+import { AuthApi } from "@/Auth/AuthApi";
 import { LoginPage } from "@/Auth/LoginPage";
 import { Button, buttonClass } from "@/components/ui/button";
 import { AppRoute } from "@/routes";
@@ -72,7 +73,10 @@ const RootDef = Html.component({
   message: RootMessage,
 });
 
-export const rootProps = Effect.map(Router.currentRoute(AppRoute), (route) => ({ route }));
+export const rootProps = AppRoute.pipe(
+  Router.currentRoute,
+  Effect.map((route) => ({ route })),
+);
 
 const goHome = Router.replace(AppRoute, AppRoute.Home()).pipe(Command.asNoop);
 

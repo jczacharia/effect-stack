@@ -45,7 +45,7 @@ export const makeShell = Effect.gen(function* () {
     exitCode: number,
   ) {
     if (!Equal.equals(exitCode, 0)) {
-      return yield* new CommandFailed({ command: `${command} ${args.join(" ")}`, exitCode });
+      return yield* CommandFailed.make({ command: `${command} ${args.join(" ")}`, exitCode });
     }
   });
 
@@ -58,7 +58,7 @@ export const makeShell = Effect.gen(function* () {
   ) {
     const child = ChildProcess.make(command, args, { cwd, stderr: "inherit" });
     const handle = yield* spawner.spawn(child);
-    const output = yield* Stream.mkString(Stream.decodeText(handle.stdout));
+    const output = yield* handle.stdout.pipe(Stream.decodeText, Stream.mkString);
     const exitCode = yield* handle.exitCode;
     yield* checkExit(command, args, exitCode);
     return output.trim();
@@ -90,7 +90,7 @@ export const makeShell = Effect.gen(function* () {
   const requireCleanTree = Effect.fnUntraced(function* (root: string) {
     const changed = yield* changes(root);
     if (!Equal.equals(changed, "")) {
-      return yield* new DirtyTree();
+      return yield* DirtyTree.make();
     }
   });
 

@@ -23,7 +23,7 @@ for (const name of Object.keys(process.env)) {
 const git = Effect.fnUntraced(function* (cwd: string, ...args: ReadonlyArray<string>) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const handle = yield* spawner.spawn(ChildProcess.make("git", args, { cwd, stderr: "inherit" }));
-  const output = yield* Stream.mkString(Stream.decodeText(handle.stdout));
+  const output = yield* handle.stdout.pipe(Stream.decodeText, Stream.mkString);
   const exitCode = yield* handle.exitCode;
   assert.strictEqual(exitCode, 0, `git ${args.join(" ")}`);
   return output.trim();

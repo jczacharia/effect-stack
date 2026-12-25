@@ -68,7 +68,7 @@ export class Vendor extends Context.Service<
               `--grep=^git-subtree-dir: ${prefix}$`,
             ]);
             if (Equal.equals(added, "")) {
-              return yield* new UnknownSubtree({ prefix });
+              return yield* UnknownSubtree.make({ prefix });
             }
           }
 

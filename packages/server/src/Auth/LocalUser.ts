@@ -20,7 +20,7 @@ export class LocalUserFailed extends Schema.TaggedError<
 >()("LocalUserFailed", { cause: Schema.Defect() }) {}
 
 const attempt = <A>(run: () => Promise<A>) =>
-  Effect.tryPromise({ try: run, catch: (cause) => new LocalUserFailed({ cause }) });
+  Effect.tryPromise({ try: run, catch: (cause) => LocalUserFailed.make({ cause }) });
 
 /** Creates the local account, or whatever part of it is missing. */
 export const ensureLocalUser = Effect.fn("Auth.ensureLocalUser")(function* (

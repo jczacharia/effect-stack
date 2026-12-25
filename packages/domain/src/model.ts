@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import { Role } from "./Identity/Actor.ts";
 
 export const Info = Schema.Struct({ name: Schema.String, status: Schema.Literal("ok") });
 export type Info = typeof Info.Type;
@@ -21,3 +22,10 @@ export class ReservedName extends Schema.TaggedError<
 >()("ReservedName", {
   requestedName: GreetingName,
 }) {}
+
+/**
+ * What the page is told about the person signed in. The role only decides what the page shows; the
+ * server checks it again for every call.
+ */
+export const SignedInUser = Schema.Struct({ name: Schema.String, role: Role });
+export type SignedInUser = typeof SignedInUser.Type;

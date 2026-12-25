@@ -1,3 +1,4 @@
+import type { SignedInUser } from "@app/domain/model";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -13,7 +14,8 @@ import { AuthApi, AuthUnavailable, WrongCredentials } from "./Auth/AuthApi.ts";
 import { Root, rootProps } from "./Root.ts";
 import { AppRoute } from "./routes.ts";
 
-const ada = { name: "Ada", email: "ada@example.com" };
+const ada: SignedInUser = { name: "Ada", role: "member" };
+const email = "ada@example.com";
 
 /** A server with one account. Its cookie is a Ref, so it outlives a page load as a real one does. */
 const AuthTest = Layer.effect(
@@ -21,22 +23,23 @@ const AuthTest = Layer.effect(
   Effect.gen(function* () {
     const cookie = yield* Ref.make(false);
     return {
-      currentUser: Effect.map(Ref.get(cookie), (signedIn) =>
-        signedIn ? Option.some(ada) : Option.none(),
+      currentUser: cookie.pipe(
+        Ref.get,
+        Effect.map((signedIn) => (signedIn ? Option.some(ada) : Option.none())),
       ),
       logIn: ({ password }) =>
-        Equal.equals(Redacted.value(password), "correct")
-          ? Effect.as(Ref.set(cookie, true), ada)
-          : new WrongCredentials(),
+        password.pipe(Redacted.value, Equal.equals("correct"))
+          ? cookie.pipe(Ref.set(true), Effect.as(ada))
+          : WrongCredentials.make(),
       logOut: Ref.set(cookie, false),
     };
   }),
 );
 
 const AuthDown = Layer.succeed(AuthApi, {
-  currentUser: new AuthUnavailable(),
-  logIn: () => new AuthUnavailable(),
-  logOut: new AuthUnavailable(),
+  currentUser: AuthUnavailable.make(),
+  logIn: () => AuthUnavailable.make(),
+  logOut: AuthUnavailable.make(),
 });
 
 const pageAt = (url: string, auth: Layer.Layer<AuthApi>) =>
@@ -55,7 +58,7 @@ const url = Effect.map(Router.Router, (router) => router.location().url);
 
 const logIn = Effect.fnUntraced(function* (password: string) {
   const play = yield* HtmlPlay.make(Root, rootProps);
-  yield* play.type(HtmlLocator.label("Email"), ada.email);
+  yield* play.type(HtmlLocator.label("Email"), email);
   yield* play.type(HtmlLocator.label("Password"), password);
   yield* play.submit(HtmlLocator.role("form", { name: "Log in" }));
   return play;
@@ -112,7 +115,7 @@ it.layer(pageAt("/login", AuthTest), { buildPerTest: true })("coming back", (it)
   it.effect("someone already signed in skips the login page", () =>
     Effect.gen(function* () {
       const auth = yield* AuthApi;
-      yield* auth.logIn({ email: ada.email, password: Redacted.make("correct") });
+      yield* auth.logIn({ email, password: Redacted.make("correct") });
       const play = yield* HtmlPlay.make(Root, rootProps);
       yield* play.expect(logOutButton).toExist();
       const at = yield* url;

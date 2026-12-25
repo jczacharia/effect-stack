@@ -72,7 +72,7 @@ layer(NodeServices.layer)("documents", (it) => {
       assert.deepStrictEqual(
         stale,
         [],
-        `Start with the package, as in packages/web/src/: ${stale}`,
+        `Start with the package, as in packages/web/src/: ${stale.join(", ")}`,
       );
     }),
   );

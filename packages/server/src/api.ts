@@ -9,10 +9,13 @@ import { Auth } from "./Auth/Auth.ts";
 import { authConfig } from "./Auth/AuthConfig.ts";
 import { AuthDb } from "./Auth/AuthDb.ts";
 import { authRoutes } from "./Auth/authRoutes.ts";
+import { meRoute } from "./Auth/meRoute.ts";
 import { ObservabilityLive } from "./Observability.ts";
 import { compatibility, logs } from "./worker.ts";
 
-const AuthLive = Layer.unwrap(Effect.map(authConfig, Auth.layer)).pipe(
+const AuthLive = authConfig.pipe(
+  Effect.map(Auth.layer),
+  Layer.unwrap,
   Layer.provide(CloudflareD1(AuthDb)),
 );
 
@@ -27,7 +30,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
     dev: { port: 1338 },
   },
   Effect.gen(function* () {
-    const handler = yield* HttpRouter.toHttpEffect(Layer.merge(apiRoutes, authRoutes));
+    const handler = yield* HttpRouter.toHttpEffect(Layer.mergeAll(apiRoutes, authRoutes, meRoute));
     return {
       fetch: handler.pipe(Effect.provide(AppInfo.layer("Project starter"))),
     };
