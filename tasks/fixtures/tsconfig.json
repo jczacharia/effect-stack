@@ -1,1 +1,8 @@
-{ "extends": "../../tsconfig.json", "include": ["*.ts"], "exclude": [] }
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM"],
+    "types": ["@cloudflare/workers-types", "bun", "vite/client"]
+  },
+  "include": ["*.ts"]
+}

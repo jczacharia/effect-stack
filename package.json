@@ -2,7 +2,9 @@
   "name": "new-project",
   "private": true,
   "workspaces": {
-    "packages": [],
+    "packages": [
+      "tasks"
+    ],
     "catalog": {
       "@alchemy.run/cloudflare": "2.0.0-beta.88",
       "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
@@ -37,7 +39,7 @@
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "build": "vite build",
-    "typecheck": "tsrs --noEmit",
+    "typecheck": "tsrs --noEmit && bun run --filter '*' typecheck",
     "lint": "oxlint --disable-nested-config --deny-warnings .",
     "format": "oxfmt --disable-nested-config .",
     "format:check": "oxfmt --disable-nested-config --check .",
@@ -70,7 +72,6 @@
     "@enfect/oxlint": "catalog:",
     "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
-    "effect-oxlint": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "tsrs": "catalog:",

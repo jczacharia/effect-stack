@@ -5,7 +5,7 @@
   "lspServers": {
     "tsrs": {
       "command": "mise",
-      "args": ["exec", "-C", "${CLAUDE_PROJECT_DIR}", "--", "bun", "tasks/main.ts", "lsp"],
+      "args": ["exec", "-C", "${CLAUDE_PROJECT_DIR}", "--", "bun", "tasks/src/main.ts", "lsp"],
       "extensionToLanguage": {
         ".ts": "typescript",
         ".tsx": "typescriptreact",

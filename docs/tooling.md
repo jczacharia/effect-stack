@@ -6,23 +6,23 @@
 
 `mise run check` is the only place a code rule needs to live:
 
-| Where                           | What it holds                                                                               |
-| ------------------------------- | ------------------------------------------------------------------------------------------- |
-| `tsconfig.json`                 | Type rules and the Effect language service. All its findings fail the check                 |
-| `oxlint.config.ts`              | Lint rules from Oxlint and `@enfect/oxlint`, import boundaries, and starter exemptions      |
-| `tasks/lint.ts`                 | Our own lint rules, written in Effect. The message says what to write instead               |
-| `src/platform/boundary.test.ts` | Which folder may import what. The lint boundaries mirror it, so change both                 |
-| `tasks/dependencies.test.ts`    | Exact pins, matching versions, documented patches, `reference-repos/` in step with the pins |
-| `tasks/docs.test.ts`            | Every link, and every path such as `src/api.ts`, exists                                     |
-| `tasks/gates.test.ts`           | Every rule we turn on still fires, checked against `tasks/fixtures/violations.ts`           |
+| Where                            | What it holds                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `tsconfig.base.json`             | Type rules and the Effect language service. All its findings fail the check                 |
+| `oxlint.config.ts`               | Lint rules from Oxlint and `@enfect/oxlint`, import boundaries, and starter exemptions      |
+| `tasks/src/lint.ts`              | Our own lint rules, written in Effect. The message says what to write instead               |
+| `src/platform/boundary.test.ts`  | Which folder may import what. The lint boundaries mirror it, so change both                 |
+| `tasks/src/dependencies.test.ts` | Exact pins, matching versions, documented patches, `reference-repos/` in step with the pins |
+| `tasks/src/docs.test.ts`         | Every link, and every path such as `src/api.ts`, exists                                     |
+| `tasks/src/gates.test.ts`        | Every rule we turn on still fires, checked against `tasks/fixtures/violations.ts`           |
 
-To add a rule, add a line that breaks it to the fixture, see `tasks/gates.test.ts` fail, then turn the rule on. Write it down in `AGENTS.md` only if no tool can check it and agents get it wrong without being told.
+To add a rule, add a line that breaks it to the fixture, see `tasks/src/gates.test.ts` fail, then turn the rule on. Write it down in `AGENTS.md` only if no tool can check it and agents get it wrong without being told.
 
 ## Why it is set up this way
 
 - **tsrs, not `typescript`.** [tsrs](https://github.com/oxc-project/tsrs) has no Effect support yet ([#834](https://github.com/oxc-project/tsrs/issues/834)), so the `prepare` script replaces its binary with the patched build from `@effect/tsgo`. The `@effect/tsgo` Oxlint presets stay off, because they would report the same findings twice.
 - **Vitest, not `bun test`.** `@effect/vitest` needs it. Its config is separate from Vite's to keep the app's plugins and the DevTools server out of test runs.
-- **Unstable Effect modules are allowed per file** in `tsconfig.json`. Add a narrow override when you use another. An override replaces the list above it, so repeat what still applies.
+- **Unstable Effect modules are allowed per file** in `tsconfig.base.json`. Add a narrow override when you use another. An override replaces the list above it, so repeat what still applies.
 - **`reference-repos/` is committed**, so each tool has its own setting to skip it. ripgrep doesn't: add `-g '!reference-repos'`. `reference-repos/` also has Oxlint and Oxfmt configs that would replace ours, which is why the scripts pass `--disable-nested-config`.
 - **`CLAUDE.md` loads `AGENTS.md`.** Claude Code stops finding `AGENTS.md` files by itself once a `CLAUDE.md` exists.
 - **A dependency nothing imports:** `@types/bun` types `fetch` in tests.
@@ -43,7 +43,7 @@ The plugin in `.claude/skills/effect-lsp/` gives Claude the same TypeScript and 
 
 | Workaround                                            | Why                                                                                                                                                     | Remove it when                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The relay, `tasks/relay.ts`                           | tsrs reports a file's errors only when asked. Claude Code never asks; it waits to be sent them. The relay asks after each edit and passes the answer on | Either [Claude Code asks](https://github.com/anthropics/claude-code/issues/101041) or [TypeScript sends](https://github.com/microsoft/TypeScript/pull/63921) and tsrs has picked it up. Then start `tsrs --lsp --stdio` from the plugin and delete `relay.ts`, `frames.ts`, and the `lsp` command |
+| The relay, `tasks/src/relay.ts`                       | tsrs reports a file's errors only when asked. Claude Code never asks; it waits to be sent them. The relay asks after each edit and passes the answer on | Either [Claude Code asks](https://github.com/anthropics/claude-code/issues/101041) or [TypeScript sends](https://github.com/microsoft/TypeScript/pull/63921) and tsrs has picked it up. Then start `tsrs --lsp --stdio` from the plugin and delete `relay.ts`, `frames.ts`, and the `lsp` command |
 | `sleep 1` after each edit, in `.claude/settings.json` | Claude Code doesn't wait for diagnostics, so without the pause they arrive a message late, or never if you exit first                                   | Claude Code waits for them. Test it: remove the pause, have Claude make one edit that breaks a type, and see whether it mentions the error in the same answer                                                                                                                                     |
 
 In this repo the diagnostics take up to half a second. If they start arriving a message late as the project grows, make the pause longer.

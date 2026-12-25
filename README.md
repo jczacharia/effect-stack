@@ -41,7 +41,7 @@ e2e/
   *.spec.ts                      Playwright and axe tests of the built UI
   api.ts                         serves the real API routes to the page
   page.ts                        shared page checks (clean boot, CSP, focus)
-tasks/                           repo commands written in Effect: `update`,
+tasks/src/                       repo commands written in Effect: `update`,
                                  `sync-repos` and the language server relay for
                                  Claude Code
 reference-repos/                 read-only source of the pinned Effect and

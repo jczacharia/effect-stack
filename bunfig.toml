@@ -4,4 +4,4 @@ linker = "isolated"
 
 [test]
 # Tests run on Vitest. This stops an accidental `bun test` and names the right command.
-preload = ["./tasks/no-bun-test.ts"]
+preload = ["./tasks/src/no-bun-test.ts"]

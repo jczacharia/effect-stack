@@ -56,13 +56,13 @@ run = "alchemy profile edit --add Cloudflare"
 
 [tasks.update]
 description = "Move every dependency to its latest version, sync reference-repos/, then check. Commits"
-run = ["bun tasks/main.ts update", { task = "sync-repos" }, { task = "check" }]
+run = ["bun tasks/src/main.ts update", { task = "sync-repos" }, { task = "check" }]
 
 [tasks.sync-repos]
 description = "Vendor the source of the pinned Effect and Alchemy versions into reference-repos/"
 # mise would otherwise answer --help itself instead of passing it to the command.
 raw_args = true
-run = "bun tasks/main.ts sync-repos"
+run = "bun tasks/src/main.ts sync-repos"
 
 [tasks.patch]
 description = "Prepare a dependency in node_modules for patching"

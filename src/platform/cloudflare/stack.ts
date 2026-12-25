@@ -68,6 +68,7 @@ export const App = Cloudflare.Website.Vite("App", {
       "index.html",
       "package.json",
       "tsconfig.json",
+      "tsconfig.base.json",
       "vite.config.ts",
     ],
     lockfile: true,

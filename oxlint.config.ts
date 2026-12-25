@@ -27,7 +27,7 @@ const vendored = {
 export default defineConfig({
   ignorePatterns: ["reference-repos/**", "tasks/fixtures/**"],
   plugins: ["typescript", "vitest"],
-  jsPlugins: [...effect.configs.recommended.jsPlugins, "./tasks/lint.ts"],
+  jsPlugins: [...effect.configs.recommended.jsPlugins, "./tasks/src/lint.ts"],
   rules: {
     "repo/no-strict-equality": "error",
     "repo/no-throw": "error",
@@ -91,7 +91,7 @@ export default defineConfig({
       rules: { "effect/effect-promise-vs-trypromise": "off" },
     },
     // Every rule here is an Effect generator that needs no setup, so it never yields.
-    { files: ["tasks/lint.ts"], rules: { "require-yield": "off" } },
+    { files: ["tasks/src/lint.ts"], rules: { "require-yield": "off" } },
     // The two places that run an Effect themselves.
     {
       files: ["src/ui/entry.ts", "src/platform/cloudflare/stack.ts"],

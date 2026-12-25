@@ -80,6 +80,7 @@ tasks/              repo commands, our lint rules
 - Anything installed at the root can be imported everywhere, so the root holds only tools: `tsrs`, `@effect/tsgo`, `oxlint`, `oxfmt`, `@enfect/oxlint`, `vitest`. That is why `alchemy.run.ts` is not at the root: `alchemy` would leak into `domain`.
 - Every version is in the root `catalog`, and packages say `catalog:`. One place to update, and `sync-repos` reads the pins there.
 - Each package has a `tsconfig.json` with its own `lib` and `types`: no `document` and no Cloudflare types in `domain`, no Cloudflare types in `web`. Effect's rules stay in one `tsconfig.base.json`.
+- Every package has the same shape: source and tests in `src/`, and only configuration beside it (`package.json`, `tsconfig.json`, `vitest.config.ts`, and files a tool expects there, such as `index.html`, `public/` and `alchemy.run.ts`).
 - Files are named by kind (`Report.aggregate.ts`), as Domain recommends. Import `./File.ts` inside a package and `@app/domain/File` across packages. No barrel files.
 - `alchemy` runs from the repo root with `--config packages/infra/alchemy.run.ts`, so `.env` and `.alchemy/` stay there. Build every other path from `import.meta`.
 - Add a package only when it needs different dependencies or a boundary to protect.
@@ -219,7 +220,7 @@ The API reports which methods are enabled, never the allowlist.
 ## Repo tooling
 
 - mise pins Bun and Node and runs simple tasks: `check`, `test`, `build`, `dev`, `deploy`.
-- `tasks/main.ts` is an `effect/cli` program for work with logic:
+- `tasks/src/main.ts` is an `effect/cli` program for work with logic:
   - `sync-repos [name...]`: port of jrepo's `apps/vendor`. Uses `git subtree --squash` and the release tag of the version in the root catalog, not the latest version.
   - `update`: moves every dependency to its latest version and commits. `mise run update` then runs `sync-repos` and `check`.
   - `setup`: renames the project, then runs `sync-repos`.

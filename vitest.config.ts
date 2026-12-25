@@ -8,7 +8,10 @@ export default defineConfig({
   },
   server: { watch: { ignored: [`${import.meta.dirname}/reference-repos/**`] } },
   test: {
-    include: ["src/**/*.test.ts", "tasks/**/*.test.ts"],
-    environment: "node",
+    projects: [
+      // The app, until it moves into packages.
+      { extends: true, test: { name: "app", include: ["src/**/*.test.ts"], environment: "node" } },
+      "tasks",
+    ],
   },
 });

@@ -8,5 +8,5 @@ export default {
   overrides: [],
   // On for one folder in the repo, and tested here.
   rules: { ...base.rules, "repo/no-or-die": "error", "repo/no-asserted-read": "error" },
-  jsPlugins: [...effect.configs.recommended.jsPlugins, "../lint.ts"],
+  jsPlugins: [...effect.configs.recommended.jsPlugins, "../src/lint.ts"],
 };

@@ -33,6 +33,7 @@ Not tried: a deploy, and CI.
 - Edit moved files only where a path or import must change.
 - Never touch the git index and never commit. Each task ends with its checks passing, then stops for the user to review and commit.
 - Never deploy.
+- Every package keeps its source and tests in `src/`. Beside it are only configuration and files a tool expects there: `index.html`, `public/`, `alchemy.run.ts`, and the lint fixtures in `tasks/fixtures/`.
 - Package names are `@app/<folder>`. Every external version is exact and in the root catalog.
 - Root `devDependencies`: `@effect/tsgo`, `@enfect/oxlint`, `oxfmt`, `oxlint`, `tsrs`, `vitest`. Nothing else, and no `dependencies`.
 - Remove an old rule only after the compiler has been seen to catch the same mistake.
@@ -93,7 +94,8 @@ No code moves. The app stays at the root and its dependencies become `catalog:`.
 **Files:**
 
 - Create: `tsconfig.base.json`, `tasks/{package.json,tsconfig.json,vitest.config.ts}`
-- Modify: `package.json`, `tsconfig.json`, `vitest.config.ts`, `tasks/fixtures/tsconfig.json`, `tasks/gates.test.ts`, `tasks/dependencies.test.ts`
+- Move: `tasks/*.ts` to `tasks/src/`, and every path to them in `mise.toml`, `bunfig.toml`, `oxlint.config.ts`, the Claude Code plugin and the docs
+- Modify: `package.json`, `tsconfig.json`, `vitest.config.ts`, `tasks/fixtures/tsconfig.json`, `tasks/src/gates.test.ts`, `tasks/src/dependencies.test.ts`
 
 **Interfaces:**
 
@@ -102,7 +104,7 @@ No code moves. The app stays at the root and its dependencies become `catalog:`.
 - [ ] **Step 1: Write the failing test** in `dependencies.test.ts`: read every workspace's `package.json` and compare with two tables in the test, one of allowed `@app` dependencies and one of root packages, both from this plan. The message for an extra root package: `Add <name> to the package that uses it. Everything at the root can be imported from every package.` Leave app packages out of the root table until Task 3 by listing them as a temporary exception there.
 - [ ] **Step 2: Create the base tsconfig and the `tasks` package.** Use `rootDir: "."`, and exclude `fixtures`. The fixture config extends the base and sets the `lib` and `types` it has today. `gates.test.ts` reads the enabled rules from `tsconfig.base.json`.
 - [ ] **Step 3: Make the root `vitest.config.ts` list projects**: the root app for now, and `tasks`.
-- [ ] **Step 4: Verify.** `mise run check`. `mise run test tasks/pins.test.ts` runs one file. Break a type in `tasks/pins.ts`, see `mise run typecheck` exit non-zero, and undo it. `bun tasks/main.ts --help` works.
+- [ ] **Step 4: Verify.** `mise run check`. `mise run test tasks/src/pins.test.ts` runs one file. Break a type in `tasks/src/pins.ts`, see `mise run typecheck` exit non-zero, and undo it. `bun tasks/src/main.ts --help` works.
 - [ ] **Step 5: Stop for review and commit.**
 
 ### Task 3: Move the app
@@ -111,24 +113,25 @@ One task, because half-moved code would need temporary imports between the root 
 
 **Files:** move with plain `mv`.
 
-| From                                                             | To                                                                    |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `src/{model,rpc,service,api}.ts`, `src/api.test.ts`              | `packages/domain/src/`                                                |
-| `src/rpc.test.ts`                                                | `packages/web/src/rpc.test.ts`, because it uses the UI's client       |
-| `src/ui/**`                                                      | `packages/web/src/`                                                   |
-| `index.html`, `public/`, `vite.config.ts`                        | `packages/web/`                                                       |
-| `src/platform/cloudflare/{api,edge,worker}.ts`, `worker.test.ts` | `packages/server/src/`                                                |
-| `src/platform/cloudflare/stack.ts`, `stack.test.ts`              | `packages/infra/alchemy.run.ts`, `packages/infra/alchemy.run.test.ts` |
-| `src/platform/boundary.test.ts`                                  | `tasks/boundary.test.ts`                                              |
-| `playwright.config.ts`                                           | `e2e/`                                                                |
-| root `alchemy.run.ts`, which only re-exports                     | trash                                                                 |
+| From                                                             | To                                                              |
+| ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| `src/{model,rpc,service,api}.ts`, `src/api.test.ts`              | `packages/domain/src/`                                          |
+| `src/rpc.test.ts`                                                | `packages/web/src/rpc.test.ts`, because it uses the UI's client |
+| `src/ui/**`                                                      | `packages/web/src/`                                             |
+| `index.html`, `public/`, `vite.config.ts`                        | `packages/web/`                                                 |
+| `src/platform/cloudflare/{api,edge,worker}.ts`, `worker.test.ts` | `packages/server/src/`                                          |
+| `src/platform/cloudflare/stack.ts`, `stack.test.ts`              | `packages/infra/src/`                                           |
+| `src/platform/boundary.test.ts`                                  | `tasks/src/boundary.test.ts`                                    |
+| `playwright.config.ts`                                           | `e2e/`                                                          |
+| root `alchemy.run.ts`, which only re-exports the stack           | `packages/infra/alchemy.run.ts`                                 |
+| `e2e/*.ts`                                                       | `e2e/src/`                                                      |
 
 - Create: `package.json` and `tsconfig.json` in all five, `vitest.config.ts` in all but `e2e`.
-- Modify: root `package.json`, `tsconfig.json`, `tsconfig.base.json` (paths of the per-file overrides), `vitest.config.ts`, `oxlint.config.ts` (paths), `mise.toml`, `tasks/lint.ts` (path in one message), `.github/workflows/ci.yml` (artifact paths), `e2e/page.ts`.
+- Modify: root `package.json`, `tsconfig.json`, `tsconfig.base.json` (paths of the per-file overrides), `vitest.config.ts`, `oxlint.config.ts` (paths), `mise.toml`, `tasks/src/lint.ts` (path in one message), `.github/workflows/ci.yml` (artifact paths), `e2e/src/page.ts`.
 
 **Interfaces:**
 
-- `packages/server/src/edge.ts` exports `interface EdgeEnv { readonly API: Pick<Fetcher, "fetch">; readonly BASE_PATH: string }` and uses it in place of `AppEnv`, because `server` can't import `infra`. `alchemy.run.ts` keeps `AppEnv` and has a type-only check that it is assignable to `EdgeEnv`.
+- `packages/server/src/edge.ts` exports `interface EdgeEnv { readonly API: Pick<Fetcher, "fetch">; readonly BASE_PATH: string }` and uses it in place of `AppEnv`, because `server` can't import `infra`. `packages/infra/src/stack.ts` keeps `AppEnv` and has a type-only check that it is assignable to `EdgeEnv`.
 - `@/` keeps meaning the UI's source folder, now `packages/web/src/`.
 
 - [ ] **Step 1: Record today's behavior** for comparison: the list of built files with sizes from `mise run build`, and status, headers and body of `/`, `/api/health`, an unknown API route and one `Greet` call from the Website under `mise run dev`.
@@ -136,17 +139,17 @@ One task, because half-moved code would need temporary imports between the root 
 - [ ] **Step 3: Move the files and create the package files.** Across packages, import `@app/domain/model`, without `.ts`.
 - [ ] **Step 4: Fix the paths that aren't imports**
 
-  | Where                      | Change                                                                                                                                                                       |
-  | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Website in the stack       | `rootDir` is `packages/web`, and `main` is `packages/server/src/edge.ts`, both absolute and built from `import.meta`                                                         |
-  | Website `memo`             | Paths count from `packages/web`. Keep `lockfile: true`, and add the edge and `worker.ts`. `domain` is hashed by the `workspaces: "auto"` default. Keep the root `patches/**` |
-  | `mise.toml`                | `_.path` also lists `packages/infra/node_modules/.bin`, so `alchemy` is still a command                                                                                      |
-  | Root scripts               | `dev` and `deploy` add `--config packages/infra/alchemy.run.ts`. `build` and `test:e2e*` use `bun run --cwd <package>`                                                       |
-  | `styles.css`, `index.html` | `@source` and the entry script path                                                                                                                                          |
-  | `vite.config.ts`, Vitest   | The `@/` alias, `optimizeDeps.entries`, and the ignored `reference-repos/` path                                                                                              |
-  | `playwright.config.ts`     | Each preview server runs in `packages/web`. Results stay in `e2e/`                                                                                                           |
-  | `e2e/page.ts`              | `../packages/web/public/_headers`                                                                                                                                            |
-  | `tasks/boundary.test.ts`   | Folders only. Its rules change in Task 4                                                                                                                                     |
+  | Where                        | Change                                                                                                                                                                       |
+  | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Website in the stack         | `rootDir` is `packages/web`, and `main` is `packages/server/src/edge.ts`, both absolute and built from `import.meta`                                                         |
+  | Website `memo`               | Paths count from `packages/web`. Keep `lockfile: true`, and add the edge and `worker.ts`. `domain` is hashed by the `workspaces: "auto"` default. Keep the root `patches/**` |
+  | `mise.toml`                  | `_.path` also lists `packages/infra/node_modules/.bin`, so `alchemy` is still a command                                                                                      |
+  | Root scripts                 | `dev` and `deploy` add `--config packages/infra/alchemy.run.ts`. `build` and `test:e2e*` use `bun run --cwd <package>`                                                       |
+  | `styles.css`, `index.html`   | `@source` and the entry script path                                                                                                                                          |
+  | `vite.config.ts`, Vitest     | The `@/` alias, `optimizeDeps.entries`, and the ignored `reference-repos/` path                                                                                              |
+  | `playwright.config.ts`       | Each preview server runs in `packages/web`. Results stay in `e2e/`                                                                                                           |
+  | `e2e/src/page.ts`            | `../../packages/web/public/_headers`                                                                                                                                         |
+  | `tasks/src/boundary.test.ts` | Folders only. Its rules change in Task 4                                                                                                                                     |
 
 - [ ] **Step 5: Verify, one after the other.** `mise run check` with the same number of tests or more; `mise run build`; `mise run test:e2e`. No file is left in `src/`.
 - [ ] **Step 6: Compare with Step 1** under `mise run dev`, once plain and once with `BASE_PATH=/app/` in the root `.env` (put the user's own `.env` back if there is one). State is written to the root `.alchemy/`. Editing a file in `packages/domain` reloads both the API and the page.
@@ -156,7 +159,7 @@ One task, because half-moved code would need temporary imports between the root 
 
 **Files:**
 
-- Modify: `oxlint.config.ts`, `tasks/boundary.test.ts`
+- Modify: `oxlint.config.ts`, `tasks/src/boundary.test.ts`
 
 - [ ] **Step 1: Try each forbidden import** in a scratch file, run `mise run typecheck`, and record the error. All must fail:
 
@@ -180,7 +183,7 @@ One task, because half-moved code would need temporary imports between the root 
 
 **Files:**
 
-- Modify: `README.md`, `AGENTS.md`, `docs/{architecture,cloudflare,guardrails,tooling}.md`, `patches/README.md`, `tasks/docs.test.ts`
+- Modify: `README.md`, `AGENTS.md`, `docs/{architecture,cloudflare,guardrails,tooling}.md`, `patches/README.md`, `tasks/src/docs.test.ts`
 
 - [ ] **Step 1: Make `docs.test.ts` check paths starting with `packages/`.** Remove `src` from its list, and fail on any `src/…` path that isn't inside a package. See it list the stale ones.
 - [ ] **Step 2: Update the docs** until it passes. `architecture.md` replaces "platform folder" with the packages, and says when to add one. `tooling.md` covers the catalog, isolated installs, and why the root holds only tools. `AGENTS.md` gets one line: list a new dependency in the package that uses it, and its version in the root catalog.

@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    // The repo root, because src/gates.test.ts imports ../../oxlint.config.ts.
+    "rootDir": "..",
+    "lib": ["ESNext"],
+    "types": ["bun"]
+  },
+  "include": ["src/**/*.ts", "vitest.config.ts"]
+}

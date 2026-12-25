@@ -6,7 +6,7 @@ import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
-import config from "../oxlint.config.ts";
+import config from "../../oxlint.config.ts";
 
 const folder = "tasks/fixtures";
 const file = `${folder}/violations.ts`;
@@ -89,7 +89,7 @@ layer(NodeServices.layer)("gates", (it) => {
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
       const source = yield* fs.readFileString(file);
-      const tsconfig = yield* fs.readFileString("tsconfig.json");
+      const tsconfig = yield* fs.readFileString("tsconfig.base.json");
       // "globalDate": "error"
       const checked = Array.fromIterable(tsconfig.matchAll(/"(\w+)": "error"/g)).map(
         ([, name]) => `effect(${name})`,
