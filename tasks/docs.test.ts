@@ -53,4 +53,16 @@ layer(NodeServices.layer)("documents", (it) => {
       assert.deepStrictEqual(Array.flatten(missing), []);
     }),
   );
+
+  // Links into reference-repos/ dangle until the first `mise run sync-repos`.
+  it.effect("reach the vendored skill from both agent folders", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const hasVendored = yield* fs.exists("reference-repos/alchemy");
+      for (const folder of [".agents", ".claude"]) {
+        const found = yield* fs.exists(`${folder}/skills/alchemy-domain/SKILL.md`);
+        assert.strictEqual(found, hasVendored, folder);
+      }
+    }),
+  );
 });
