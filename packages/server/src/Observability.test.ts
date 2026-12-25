@@ -1,4 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
+import { logChildLine } from "alchemy/Util/LogRecord";
 import * as Cause from "effect/Cause";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
@@ -56,7 +57,7 @@ describe("observability", () => {
     }),
   );
 
-  it.effect("a local Worker writes one line that names the level", () =>
+  it.effect("a local Worker writes lines that `alchemy dev` shows at their own level", () =>
     Effect.gen(function* () {
       const entries = yield* consoleCalls(threeLevels.pipe(Effect.provide(loggerLayer(true))));
 
@@ -66,7 +67,13 @@ describe("observability", () => {
       );
       const line = entries[2]?.value;
       assert.isTrue(Predicate.isString(line));
-      assert.match(String(line), /^[^\n]*level=ERROR[^\n]*message="an error"$/);
+      // `alchemy dev` reads each line with this function, and logs what it finds.
+      const shown = yield* consoleCalls(
+        logChildLine(String(line), { stream: "stderr" }).pipe(Effect.provide(loggerLayer(false))),
+      );
+      assert.lengthOf(shown, 1);
+      assert.nestedPropertyVal(shown[0], "value.level", "ERROR");
+      assert.nestedPropertyVal(shown[0], "value.message", "an error");
     }),
   );
 

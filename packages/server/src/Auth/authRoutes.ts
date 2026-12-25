@@ -1,4 +1,5 @@
 import { RequestBounds, apiHeaders } from "@app/domain/api";
+import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
@@ -12,7 +13,7 @@ export const authRoutes = Layer.unwrap(
   Effect.map(Auth, (auth) => {
     const fetch = auth.fetch.pipe(
       Effect.catchTag("LocalUserFailed", (error) =>
-        Effect.logError("Couldn't create the local user", error).pipe(
+        Effect.logError("Couldn't create the local user", Cause.fail(error)).pipe(
           Effect.as(HttpServerResponse.empty({ status: 503 })),
         ),
       ),

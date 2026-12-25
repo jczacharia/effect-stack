@@ -1,6 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { ALCHEMY_DEV } from "alchemy";
 import * as Telemetry from "alchemy/Telemetry";
+import { formatJsonRecord } from "alchemy/Util/LogRecord";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as ErrorReporter from "effect/ErrorReporter";
@@ -8,11 +9,14 @@ import * as UrlParams from "effect/http/UrlParams";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 
-/** One log per console call, through the method for its level. Local logs are one line of text. */
+/**
+ * One log per console call, through the method for its level. Cloudflare reads the level from that
+ * method. `alchemy dev` doesn't: it calls every line `INFO`, unless the line is in its own format.
+ */
 export const loggerLayer = (dev: boolean) =>
   Logger.layer([
     dev
-      ? Logger.withLeveledConsole(Logger.formatLogFmt)
+      ? Logger.withLeveledConsole(formatJsonRecord)
       : Logger.withLeveledConsole(Logger.formatStructured),
   ]);
 
@@ -21,8 +25,9 @@ const logEach = ErrorReporter.make(({ error, fiber }) => {
 });
 
 // Only crashes are logged, because RPC reports expected refusals here too. An unhandled typed error
-// on an HTTP route counts as one: Effect adds a defect to its cause. The check comes before
-// `logEach`, which marks every error it sees and would drop it when it came back as a crash.
+// on an HTTP route counts as one, unless it is a client error: Effect adds a defect to its cause.
+// The check comes before `logEach`, which marks every error it sees and would drop it when it came
+// back as a crash.
 export const crashReporter = ErrorReporter.layer([
   {
     ...logEach,

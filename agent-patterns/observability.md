@@ -25,8 +25,6 @@ Parts of the app do not follow this guide yet. Until a row is fixed, don't assum
 
 | Today                                                                           | What it should do                              |
 | ------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Better Auth writes to `console` itself, with its own time and level.            | Log through Effect.                            |
-| `authRoutes.ts` passes its error as a message, not as a `Cause`.                | Pass a `Cause`.                                |
 | Handlers in the domain model have named spans, which repeat the engine's spans. | Use `Effect.fnUntraced`.                       |
 | Browser errors go through `console.log`.                                        | Use the console method that matches the level. |
 
@@ -91,7 +89,7 @@ A crash that nobody handles reaches the edge of the Worker. What happens next de
 | HTTP  | Alchemy logs `HTTP handler failed` | Only your reporter runs                       |
 | RPC   | Nothing is logged                  | Your reporter runs, for expected refusals too |
 
-So a reporter must log each crash itself, and must skip expected refusals. Skip them before `ErrorReporter.make` sees the cause: it marks each error object, and would drop one that was refused first and crashed later. On an HTTP route, a typed error that nobody handles is a crash too. `[effect]` See [Set up each program once](#set-up-each-program-once).
+So a reporter must log each crash itself, and must skip expected refusals. Skip them before `ErrorReporter.make` sees the cause: it marks each error object, and would drop one that was refused first and crashed later. On an HTTP route, a typed error that nobody handles is a crash too, unless Effect answers it as a client error, such as a 404. `[effect]` See [Set up each program once](#set-up-each-program-once).
 
 RPC sends a crash's message to the caller. Cloudflare's trace view shows the message of a failed span. Never put private data in an error message. `[tested]` `[alchemy]`
 
@@ -150,7 +148,7 @@ Then make mistakes harder:
 - **List any secret parameter you can't avoid** in `UrlParams.CurrentRedactedNames`, such as `code` in a Google sign-in. Your list replaces the default list. `[tested]`
 - **Remember Cloudflare's own request log.** It also records the address, and Effect's list does not change it. Cloudflare has a `redactQueryString` setting, but Alchemy has no option for it yet. `[cloudflare]` `[alchemy]`
 - **Don't turn on header capture** (`TracerHeaderFilter`) without a reason. It is off by default. `[effect]`
-- **Treat a library's log details as private.** Better Auth can pass database query values to its logger. Keep the message and drop the details.
+- **Treat a library's log details as private.** Better Auth can pass database query values to its logger. `authLogger.ts` keeps the message and drops the details, except an error's name and where it happened.
 
 The automatic request span also records the visitor's IP address and browser. That is personal data, so remember it when you choose how long to keep traces. `[tested]`
 
@@ -161,18 +159,21 @@ A feature only calls `Effect.log*` and `Effect.fn`. The program that runs it dec
 | Program            | Where to set it up                     | Output                                                            |
 | ------------------ | -------------------------------------- | ----------------------------------------------------------------- |
 | Worker, deployed   | `packages/server/src/Observability.ts` | One object per log, through the console method for its level      |
-| Worker, local      | The same place                         | One line per log, with the level in the text                      |
+| Worker, local      | The same place                         | One line per log, in Alchemy's own format                         |
 | Browser            | `packages/web/src/entry.ts`            | The visitor's own console. We never see these logs.               |
 | Command-line tasks | `tasks/src/`                           | Standard error, if another program reads the task's normal output |
 
 ### In a Worker
 
 ```ts
-/** One log per console call, through the method for its level. Local logs are one line of text. */
+/**
+ * One log per console call, through the method for its level. Cloudflare reads the level from that
+ * method. `alchemy dev` doesn't: it calls every line `INFO`, unless the line is in its own format.
+ */
 const loggerLayer = (dev: boolean) =>
   Logger.layer([
     dev
-      ? Logger.withLeveledConsole(Logger.formatLogFmt)
+      ? Logger.withLeveledConsole(formatJsonRecord)
       : Logger.withLeveledConsole(Logger.formatStructured),
   ]);
 
@@ -181,8 +182,9 @@ const logEach = ErrorReporter.make(({ error, fiber }) => {
 });
 
 // Only crashes are logged, because RPC reports expected refusals here too. An unhandled typed error
-// on an HTTP route counts as one: Effect adds a defect to its cause. The check comes before
-// `logEach`, which marks every error it sees and would drop it when it came back as a crash.
+// on an HTTP route counts as one, unless it is a client error: Effect adds a defect to its cause.
+// The check comes before `logEach`, which marks every error it sees and would drop it when it came
+// back as a crash.
 const crashReporter = ErrorReporter.layer([
   {
     ...logEach,
@@ -221,7 +223,11 @@ const ObservabilityLive = Layer.mergeAll(
 
 ### In `alchemy dev`
 
-Alchemy prints `INFO` in front of every line a Worker writes, even a warning. Read the level inside the text. We can't change the label. `[tested]`
+Alchemy prints `INFO` in front of every line a Worker writes, even a warning. It ignores the console method. The one exception is a line in Alchemy's own log format, which keeps its level. `[tested]`
+
+So the local logger uses `formatJsonRecord` from `alchemy/Util/LogRecord`. That file is an Alchemy internal, so an update can change it. A test in `Observability.test.ts` checks that the level still survives.
+
+A deployed Worker has no `alchemy dev` in between. Cloudflare takes the level from the console method, so `formatStructured` is right there. `[cloudflare]`
 
 ## Metrics
 

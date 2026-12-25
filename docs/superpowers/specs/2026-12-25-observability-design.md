@@ -8,17 +8,17 @@ When something goes wrong in a Worker or in the browser, one log says so, at the
 
 ## What changes
 
-| Where           | Today                                                               | After                                                                                |
-| --------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Worker logs     | Every level goes through `console.log`                              | Each level uses its own console method. Deployed: an object. Local: one line of text |
-| RPC crashes     | Nothing is logged                                                   | Logged once, as `Unexpected failure`, with the cause. Expected refusals are not      |
-| HTTP crashes    | Alchemy logs `HTTP handler failed`                                  | The same log as an RPC crash                                                         |
-| Request spans   | Record a sign-in `code`, `state` or `token` in the address          | Those values are hidden, as well as the ones Effect hides by default                 |
-| Request spans   | Our `Api.request` repeats the automatic span and takes `http.route` | Only the automatic span                                                              |
-| Better Auth     | Writes to `console` itself                                          | Logs through Effect, at Better Auth's own level, marked `log.source: "better-auth"`  |
-| `authRoutes.ts` | Passes its error as part of the message                             | Passes a `Cause`                                                                     |
-| Domain handlers | Four named spans, each inside a span the engine already made        | No spans of their own                                                                |
-| Browser logs    | Every level goes through `console.log`                              | Each level uses its own console method                                               |
+| Where           | Today                                                               | After                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Worker logs     | Every level goes through `console.log`                              | Each level uses its own console method. Deployed: an object. Local: one line in Alchemy's format, so `alchemy dev` shows the real level |
+| RPC crashes     | Nothing is logged                                                   | Logged once, as `Unexpected failure`, with the cause. Expected refusals are not                                                         |
+| HTTP crashes    | Alchemy logs `HTTP handler failed`                                  | The same log as an RPC crash                                                                                                            |
+| Request spans   | Record a sign-in `code`, `state` or `token` in the address          | Those values are hidden, as well as the ones Effect hides by default                                                                    |
+| Request spans   | Our `Api.request` repeats the automatic span and takes `http.route` | Only the automatic span                                                                                                                 |
+| Better Auth     | Writes to `console` itself                                          | Logs through Effect, at Better Auth's own level, marked `log.source: "better-auth"`                                                     |
+| `authRoutes.ts` | Passes its error as part of the message                             | Passes a `Cause`                                                                                                                        |
+| Domain handlers | Four named spans, each inside a span the engine already made        | No spans of their own                                                                                                                   |
+| Browser logs    | Every level goes through `console.log`                              | Each level uses its own console method                                                                                                  |
 
 ## Better Auth's logs
 
@@ -38,7 +38,6 @@ Without these, a crash inside Better Auth would log a sentence such as "Failed t
 - Metrics, browser traces and an outside telemetry service. Nothing would receive them yet.
 - Hiding the query string in Cloudflare's own request log. Alchemy has no option for it.
 - The message of a crash still reaches an RPC caller. The reporter logs it but doesn't change the answer.
-- The `INFO` label that `alchemy dev` puts in front of every line. Only Alchemy can change it.
 - The "Base URL is not set" warning. Step 2 of the identity plan fixes it.
 
 ## How we know it works

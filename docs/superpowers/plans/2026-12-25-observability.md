@@ -77,7 +77,7 @@ Not tried: a deploy.
 
 - [ ] **Step 3: Run them.** `mise run test packages/server/src/Observability.test.ts`. Expected: fails because `./Observability.ts` doesn't exist.
 - [ ] **Step 4: Write `Observability.ts`.** The guide's "In a Worker" section has the code. Differences:
-  - `loggerLayer(dev)` uses `Logger.formatLogFmt` when `dev`, otherwise `Logger.formatStructured`, both through `Logger.withLeveledConsole`.
+  - `loggerLayer(dev)` uses `formatJsonRecord` from `alchemy/Util/LogRecord` when `dev` (changed from `Logger.formatLogFmt` after Task 1, so `alchemy dev` shows the real level), otherwise `Logger.formatStructured`, both through `Logger.withLeveledConsole`.
   - `redactedNames` is Effect's own list (`UrlParams.CurrentRedactedNames.defaultValue()`) plus `code`, `state`, `token`.
   - The logger in `ObservabilityLive` is `Layer.unwrap(Effect.map(ALCHEMY_DEV, loggerLayer)).pipe(Layer.orDie)`.
 - [ ] **Step 5: Run the tests again.** Expected: 5 pass.
@@ -151,5 +151,5 @@ No new test. Behavior stays the same, and the existing stories cover it. The spa
 The controller does this, not a subagent. It changes no files in the repo.
 
 - [ ] In a throwaway copy, add a route that crashes and an RPC handler that crashes. Run `alchemy dev` there with the copy's own `alchemy` first on `PATH`.
-- [ ] Request both, then sign in with a wrong password. Expected: two `Unexpected failure` lines with `level=ERROR` and a cause, one `Invalid password` line with `level=WARN`, and no line written by Better Auth itself.
+- [ ] Request both, then sign in with a wrong password. Expected: two `Unexpected failure` lines labeled `ERROR` with a cause, one `Invalid password` line labeled `WARN`, and no line written by Better Auth itself.
 - [ ] Report what was seen, and that a deployed Worker is still unchecked.

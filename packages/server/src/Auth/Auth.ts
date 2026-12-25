@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
+import { authLogger } from "./authLogger.ts";
 import { ensureLocalUser, type LocalUserFailed } from "./LocalUser.ts";
 
 export interface AuthSettings {
@@ -34,11 +35,14 @@ export class Auth extends Context.Service<
     Layer.effect(
       Auth,
       Effect.gen(function* () {
+        const logger = yield* authLogger;
         const auth = yield* BetterAuth({
           basePath: "/api/auth",
           baseURL: settings.baseURL,
           ...(Predicate.isUndefined(settings.secret) ? {} : { secret: settings.secret }),
           emailAndPassword: { enabled: settings.passwordEnabled, disableSignUp: true },
+          // No `level`: setting it makes Better Auth log each refusal twice.
+          logger,
         });
         if (!settings.localUser) return { fetch: auth.fetch };
         return {
