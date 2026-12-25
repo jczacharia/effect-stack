@@ -16,6 +16,8 @@ mise run dev
 
 ## Layout
 
+Six Bun workspace packages: the four in `packages/`, plus `e2e` and `tasks`.
+
 ```text
 packages/
   domain/src/
@@ -45,14 +47,14 @@ e2e/src/
   *.spec.ts                      Playwright and axe tests of the built UI
   api.ts                         serves the real API routes to the page
   page.ts                        shared page checks (clean boot, CSP, focus)
-tasks/src/                       repo commands written in Effect: `update`,
-                                 `sync-repos` and the language server relay for
-                                 Claude Code
+tasks/src/                       repo commands written in Effect (`update`,
+                                 `sync-repos`, the language server relay for
+                                 Claude Code), lint rules and repo checks
 reference-repos/                 read-only source of the pinned Effect and
                                  Alchemy versions, from `mise run sync-repos`
 ```
 
-Root files configure Bun, mise, Node.js, TypeScript (checked by tsrs), language servers for VS Code, Zed, Neovim, and Claude Code, Vitest with `@effect/vitest`, Oxlint/Oxfmt, the Effect UI DevTools MCP server, and dependency patches. Vite is configured in `packages/web/vite.config.ts` and Playwright in `e2e/playwright.config.ts`. Each package has its own `package.json` and `tsconfig.json`.
+Root files configure Bun, mise, Node.js, TypeScript (checked by tsrs), language servers for VS Code, Zed, Neovim, and Claude Code, Vitest with `@effect/vitest`, Oxlint/Oxfmt, the Effect UI DevTools MCP server, and dependency patches. Vite is configured in `packages/web/vite.config.ts` and Playwright in `e2e/playwright.config.ts`. Each package has its own `package.json` and `tsconfig.json`; the root `package.json` holds every dependency's version.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run build` on pushes to `main` and on pull requests, then the Playwright suite in Chromium and WebKit in a separate `browser` job. It doesn't deploy and needs no secrets. The browser tests serve the UI with `vite preview` and answer `/api/*` with the real routes in the test process, so native Worker, D1, Durable Object, and AI behavior still needs checks under `mise run dev`.
 
@@ -76,7 +78,7 @@ Both Workers are public. The API answers on its workers.dev URL and through the 
 
 ### Environment variables
 
-All of these are optional. With none set, the stack is named `project-starter`, the app is served from `/`, and there is no custom domain.
+All of these are optional. With none set, the stack is named `project-starter`, the app is served from `/`, and there is no custom domain. Set them in the shell or in a `.env` file at the repo root. `mise run dev` and `mise run deploy` read that file. `mise run build` doesn't, so export `BASE_PATH` for it.
 
 | Variable       | Effect                                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------ |
@@ -86,7 +88,7 @@ All of these are optional. With none set, the stack is named `project-starter`, 
 | `PROJECT_HOST` | The hostname prod claims, such as `cafe.example.com`.                                                  |
 | `PROJECT_ZONE` | Cloudflare zone that owns that host, such as `example.com`.                                            |
 
-When `STAGE=prod` and `PROJECT_HOST` and `PROJECT_ZONE` are both set, the Website claims `<host>` as a custom domain and routes `<host><base>*`, and the stack returns `https://<host><base>` as its URL. The route is there because routes outrank custom domains, so a zone-wide wildcard route would otherwise win. projects.just-be.dev sets `PROJECT_HOST` to `<project>.just-be.dev` and `BASE_PATH` to `/`.
+When `STAGE=prod` and `PROJECT_HOST` and `PROJECT_ZONE` are both set, the Website claims `<host>` as a custom domain and routes `<host><base>*`, and the stack returns `https://<host><base>` as its URL. The route is there because routes outrank custom domains, so a zone-wide wildcard route would otherwise win. For example, `PROJECT_HOST=cafe.example.com` with `PROJECT_ZONE=example.com` serves the app at `https://cafe.example.com/`.
 
 Under a base path, UI code must build URLs from `import.meta.env.BASE_URL`, not absolute `/` paths.
 
@@ -94,14 +96,14 @@ Under a base path, UI code must build URLs from `import.meta.env.BASE_URL`, not 
 
 Both Workers persist invocation logs and traces with a sampling rate of `1`, so every request is recorded. The API also provides `Cloudflare.Telemetry({ headSamplingRate: 1, persist: true })`, which exports the `Api.request` span and any `Effect.withSpan` or `Effect.fn` spans to Cloudflare.
 
-After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Lower the sampling rates in `worker.ts`, `stack.ts`, and `api.ts` once traffic grows. The [Cloudflare guide](docs/cloudflare.md) has the details.
+After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Lower the sampling rates in `packages/server/src/worker.ts`, `packages/server/src/api.ts`, and `packages/infra/src/stack.ts` once traffic grows. The [Cloudflare guide](docs/cloudflare.md) has the details.
 
 ## Docs
 
 | Guide                                   | Covers                                                |
 | --------------------------------------- | ----------------------------------------------------- |
-| [Architecture](docs/architecture.md)    | Domains, services and layers, lifetimes, transactions |
-| [Tooling](docs/tooling.md)              | How rules are enforced, reasons, editors, upgrades    |
+| [Architecture](docs/architecture.md)    | Packages, domains, services, lifetimes, transactions  |
+| [Tooling](docs/tooling.md)              | How rules are enforced, dependencies, editors         |
 | [Cloudflare](docs/cloudflare.md)        | Alchemy phases, Worker topology, telemetry, state, D1 |
 | [Guardrails](docs/guardrails.md)        | Security, and what each check proves                  |
 | [Agent instructions](AGENTS.md)         | Rules for agents working in this repo                 |

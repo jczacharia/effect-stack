@@ -23,7 +23,7 @@ Settings that every Worker shares are in `packages/server/src/worker.ts`, with w
 
 ## Telemetry
 
-Cloudflare records its own spans once `traces` is on. `Cloudflare.Telemetry` in `api.ts` adds the spans from `Effect.withSpan` and `Effect.fn` to the same view. Keep it on the Worker host, not on a domain service or a runtime shared across requests.
+Cloudflare records its own spans once `traces` is on. `Cloudflare.Telemetry` in `packages/server/src/api.ts` adds the spans from `Effect.withSpan` and `Effect.fn` to the same view. Keep it on the Worker host, not on a domain service or a runtime shared across requests.
 
 To check it after a deploy, request `/api/health` and open each Worker under **Workers & Pages → Observability**. The API should show an invocation with an `Api.request` span. Requests served from static assets skip the edge handler. Span events, links and structured attributes are dropped.
 
@@ -64,7 +64,7 @@ Turn verified identity into a platform-independent, request-scoped service and c
 
 ## Adding persistence and durable work
 
-- D1: declare `Cloudflare.D1.Database` with `migrations: "./migrations"`. Alchemy tracks applied migrations by hash in `__alchemy_migrations`, so add new numbered files and leave applied ones alone.
+- D1: declare `Cloudflare.D1.Database` with `migrations: "./migrations"`. The path counts from the repo root, where Alchemy runs. Alchemy tracks applied migrations by hash in `__alchemy_migrations`, so add new numbered files and leave applied ones alone.
 - Durable Objects: use them for instance-local storage, coordination, or durable callbacks. Keep the host class thin and call into domain code.
 - `Alchemy.makeCallback` delivers at least once. Callback names and payloads, schedule keys, storage keys, and replay journal names all become stored contracts. Make callbacks idempotent before shipping.
 - If a state write and a schedule must be atomic, expose one host capability that owns that transaction and test it on the native implementation. Separate D1 and Durable Object stores can't share a transaction.

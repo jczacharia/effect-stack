@@ -6,26 +6,39 @@
 
 `mise run check` is the only place a code rule needs to live:
 
-| Where                            | What it holds                                                                               |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `tsconfig.base.json`             | Type rules and the Effect language service. All its findings fail the check                 |
-| `oxlint.config.ts`               | Lint rules from Oxlint and `@enfect/oxlint`, platform paths, and starter exemptions         |
-| `tasks/src/lint.ts`              | Our own lint rules, written in Effect. The message says what to write instead               |
-| `tasks/src/boundary.test.ts`     | What the UI ships and mounts, shared Worker settings, and UI test names                     |
-| `tasks/src/dependencies.test.ts` | Exact pins, matching versions, documented patches, `reference-repos/` in step with the pins |
-| `tasks/src/docs.test.ts`         | Every link, and every path such as `packages/domain/src/api.ts`, exists                     |
-| `tasks/src/gates.test.ts`        | Every rule we turn on still fires, checked against `tasks/fixtures/violations.ts`           |
+| Where                            | What it holds                                                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `tsconfig.base.json`             | Type rules and the Effect language service. All its findings fail the check                                                  |
+| `oxlint.config.ts`               | Lint rules from Oxlint and `@enfect/oxlint`, platform paths, and starter exemptions                                          |
+| `tasks/src/lint.ts`              | Our own lint rules, written in Effect. The message says what to write instead                                                |
+| `tasks/src/boundary.test.ts`     | What the UI ships and mounts, shared Worker settings, and UI test names                                                      |
+| `tasks/src/dependencies.test.ts` | What each package may list, where versions and source files go, documented patches, `reference-repos/` in step with the pins |
+| `tasks/src/docs.test.ts`         | Links, and backticked paths under the top folders, exist. Source paths name their package                                    |
+| `tasks/src/gates.test.ts`        | Every rule we turn on still fires, checked against `tasks/fixtures/violations.ts`                                            |
 
 To add a rule, add a line that breaks it to the fixture, see `tasks/src/gates.test.ts` fail, then turn the rule on. Write it down in `AGENTS.md` only if no tool can check it and agents get it wrong without being told.
+
+## Packages and dependencies
+
+- **One catalog.** `workspaces.catalog` in the root `package.json` holds the exact version of everything a package lists. Packages write `catalog:`, and `workspace:*` for each other. To add a dependency, put its version in the catalog, list it in the package that uses it, and run `bun install`.
+- **Isolated installs.** `linker` in `bunfig.toml` gives each package only the dependencies it lists and the root's, so the compiler refuses an import of any other.
+- **The root lists only tools**, because every package can import what the root lists.
+- **`overrides` hold exact versions only for packages nobody lists**, such as `workerd`. The rest say `catalog:`, so each version is written once.
+- **No hand-written declaration files.** `skipLibCheck` skips them, so a `declare module` in one would let a package import something it doesn't list. `moduleDetection` is `force` because a `.ts` file without imports or exports could do the same.
+- **`mise run dev`, not `bun run dev`.** `alchemy` is installed in `packages/infra`, and only mise puts it on the PATH.
 
 ## Why it is set up this way
 
 - **tsrs, not `typescript`.** [tsrs](https://github.com/oxc-project/tsrs) has no Effect support yet ([#834](https://github.com/oxc-project/tsrs/issues/834)), so the `prepare` script replaces its binary with the patched build from `@effect/tsgo`. The `@effect/tsgo` Oxlint presets stay off, because they would report the same findings twice.
-- **Vitest, not `bun test`.** `@effect/vitest` needs it. Its config is separate from Vite's to keep the app's plugins and the DevTools server out of test runs.
+- **Vitest, not `bun test`.** `@effect/vitest` needs it. `packages/web/vitest.config.ts` is separate from the Vite config to keep the app's plugins and the DevTools server out of test runs.
 - **Unstable Effect modules are allowed per file** in `tsconfig.base.json`. Add a narrow override when you use another. An override replaces the list above it, so repeat what still applies.
 - **`reference-repos/` is committed**, so each tool has its own setting to skip it. ripgrep doesn't: add `-g '!reference-repos'`. `reference-repos/` also has Oxlint and Oxfmt configs that would replace ours, which is why the scripts pass `--disable-nested-config`.
 - **`CLAUDE.md` loads `AGENTS.md`.** Claude Code stops finding `AGENTS.md` files by itself once a `CLAUDE.md` exists.
-- **A dependency nothing imports:** `@types/bun` types the Bun and Node.js globals and modules, such as `Bun`, `process` and `node:fs`. `packages/web` leaves it out, so using `Bun` in browser code is a type error.
+- **Dependencies nothing here imports.** `@types/bun` types the Bun and Node.js globals and modules, such as `Bun`, `process` and `node:fs`. Only `packages/infra`, `e2e` and `tasks` list it, so using `Bun` in domain, server or UI code is a type error. The rest are peers of a package listed beside them. Keep them, even though the checks pass without one.
+  - `alchemy` in `packages/server`: `@alchemy.run/cloudflare` is built on it.
+  - `@effect/platform-node` in `packages/web`: the DevTools server in `vite.config.ts` runs on it.
+  - `@effect/platform-bun` and `@effect/platform-node` in `packages/infra`: Alchemy runs on one under Bun and on the other under Node.js.
+  - `@alchemy.run/frontend-frameworks` in `packages/infra`: Alchemy loads it for its framework sites, such as `Website.Astro`. `Website.Vite` doesn't use it, so it may be removable: try `mise run dev` without it first.
 
 ## Editors
 
@@ -63,7 +76,7 @@ The Effect UI DevTools MCP server (`effect-ui` in `.mcp.json`) runs with `mise r
 
 ## AI and durable workflows
 
-No AI or durable-workflow packages are installed. When the product needs them, add exact pins for `@earendil-works/pi-ai`, `@earendil-works/pi-durable`, or `agents`. `agents` also needs exact pins for its MCP peers (`@modelcontextprotocol/client`, `@modelcontextprotocol/server`, and `@modelcontextprotocol/sdk`). `tasks/src/dependencies.test.ts` already keeps `agents` inside `packages/server/` and `packages/infra/`.
+No AI or durable-workflow packages are installed. When the product needs them, add `@earendil-works/pi-ai`, `@earendil-works/pi-durable`, or `agents` to the catalog and to `packages/server`. `agents` also needs its MCP peers there (`@modelcontextprotocol/client`, `@modelcontextprotocol/server`, and `@modelcontextprotocol/sdk`). `tasks/src/dependencies.test.ts` already keeps `agents` inside `packages/server/` and `packages/infra/`.
 
 Define the AI or conversation capability in its owning domain and implement it with Workers AI or pi in `packages/server/src/`. Wrap Promise calls in `Effect.tryPromise`, decode model output with Schema, and make prompting, persistence, and retry policies explicit.
 

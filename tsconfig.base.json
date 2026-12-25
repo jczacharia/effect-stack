@@ -2,6 +2,9 @@
   "$schema": "https://raw.githubusercontent.com/Effect-TS/language-service/refs/heads/main/schema.json",
   // Shared by the root and every package. Paths in the plugin overrides count from this file.
   "compilerOptions": {
+    // The folder of the tsconfig that extends this one. A package can't import another's .ts files
+    // by path, only through its package.json. tasks sets the repo root instead, so there it can.
+    "rootDir": "${configDir}",
     "target": "ESNext",
     "module": "Preserve",
     "moduleResolution": "bundler",

@@ -18,9 +18,12 @@ const documents = [
 
 // [text](relative/path#anchor)
 const links = /\]\((?!https?:|#)([^)#\s]+)/g;
-// `src/api.ts`, `tasks/`: a path from the repo root, without globs or placeholders.
+// `docs/tooling.md`, `tasks/`: a path from the repo root, without globs or placeholders.
 const paths =
-  /`((?:src|packages|tasks|e2e|docs|public|patches|reference-repos|node_modules|\.claude|\.vscode|\.github)\/[\w./@-]*)`/g;
+  /`((?:packages|tasks|e2e|docs|public|patches|reference-repos|node_modules|\.claude|\.vscode|\.github)\/[\w./@-]*)`/g;
+
+// `src/api.ts`, `src/**`: could be in any package.
+const unplaced = /`(src\/[^`\n]*)`/g;
 
 const capture = (text: string, pattern: RegExp) =>
   Array.fromIterable(text.matchAll(pattern)).flatMap(([, found]) => (found ? [found] : []));
@@ -51,6 +54,26 @@ layer(NodeServices.layer)("documents", (it) => {
         { concurrency: 1 },
       );
       assert.deepStrictEqual(Array.flatten(missing), []);
+    }),
+  );
+
+  it.effect("name the package of every source path", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const found = yield* Effect.forEach(
+        documents,
+        Effect.fnUntraced(function* (document) {
+          const text = yield* fs.readFileString(document);
+          return capture(text, unplaced).map((source) => `${document}: ${source}`);
+        }),
+        { concurrency: 1 },
+      );
+      const stale = Array.flatten(found);
+      assert.deepStrictEqual(
+        stale,
+        [],
+        `Start with the package, as in packages/web/src/: ${stale}`,
+      );
     }),
   );
 

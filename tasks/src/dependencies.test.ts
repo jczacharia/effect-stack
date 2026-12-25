@@ -58,6 +58,8 @@ const platformPackage = /^(alchemy|agents|@alchemy\.run\/.+|@cloudflare\/.+)$/;
 // Everything at the root can be imported from every package, so only tools belong there.
 const rootPackages = ["@effect/tsgo", "@enfect/oxlint", "oxfmt", "oxlint", "tsrs", "vitest"];
 
+const typecheck = "tsrs --noEmit --project .";
+
 const Vendored = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
 
 const load = Effect.gen(function* () {
@@ -83,8 +85,15 @@ const load = Effect.gen(function* () {
     }),
     { concurrency: 1 },
   );
+  const all = Array.flatten(folders);
+  // Kept apart, so that one such folder fails one test instead of all of them.
+  const withoutManifest = yield* Effect.filter(
+    all,
+    (folder) => fs.exists(`${folder}/package.json`).pipe(Effect.map((exists) => !exists)),
+    { concurrency: 1 },
+  );
   const packages = yield* Effect.forEach(
-    Array.flatten(folders),
+    Array.difference(all, withoutManifest),
     Effect.fnUntraced(function* (folder) {
       const written = yield* fs.readFileString(`${folder}/package.json`);
       const found = yield* Schema.decodeEffect(PackageManifest)(written);
@@ -92,7 +101,7 @@ const load = Effect.gen(function* () {
     }),
     { concurrency: 1 },
   );
-  return { fs, text, manifest, catalog, ownOverrides, packages };
+  return { fs, text, manifest, catalog, ownOverrides, packages, withoutManifest };
 });
 
 /** The packages in `versions` that match `name` but aren't at `version`. */
@@ -105,6 +114,24 @@ const effectFamily = /^(effect|@effect\/(platform-\w+|platform-node-shared|vites
 const alchemyFamily = /^(alchemy|@alchemy\.run\/.+)$/;
 
 layer(NodeServices.layer)("dependencies", (it) => {
+  it.effect("have a package.json in every package folder", () =>
+    Effect.gen(function* () {
+      const { fs, withoutManifest } = yield* load;
+      const problems = yield* Effect.forEach(
+        withoutManifest,
+        Effect.fnUntraced(function* (folder) {
+          const entries = yield* fs.readDirectory(folder);
+          // Git leaves ignored files behind when a package is deleted.
+          return entries.every((entry) => ["node_modules", "dist"].includes(entry))
+            ? `${folder} is left over from a deleted package. Trash the folder.`
+            : `${folder} has files but no package.json. Write one, as docs/architecture.md says under "When to add a package".`;
+        }),
+        { concurrency: 1 },
+      );
+      assert.deepStrictEqual(problems, [], problems.join("\n"));
+    }),
+  );
+
   it.effect("are pinned to exact versions in the catalog", () =>
     Effect.gen(function* () {
       const { text, catalog } = yield* load;
@@ -126,7 +153,11 @@ layer(NodeServices.layer)("dependencies", (it) => {
           ),
         ),
       );
-      assert.deepStrictEqual(own, []);
+      assert.deepStrictEqual(
+        own,
+        [],
+        `Put the version of ${own} in workspaces.catalog in the root package.json, and write "catalog:" in the package. For our own packages write "workspace:*".`,
+      );
     }),
   );
 
@@ -145,14 +176,57 @@ layer(NodeServices.layer)("dependencies", (it) => {
     }),
   );
 
-  // `bun run --filter` passes over a package without the script, leaving its files unchecked.
+  // `bun run --filter` passes over a package without the script, and without `--project .` a package
+  // that has no tsconfig.json passes on the root's. Either way its files go unchecked.
   it.effect("typecheck every workspace package", () =>
     Effect.gen(function* () {
       const { packages } = yield* load;
       const unchecked = packages
-        .filter(({ scripts }) => !Equal.equals(scripts["typecheck"], "tsrs --noEmit"))
+        .filter(({ scripts }) => !Equal.equals(scripts["typecheck"], typecheck))
         .map(({ name }) => name);
-      assert.deepStrictEqual(unchecked, [], `Give ${unchecked} the script "tsrs --noEmit".`);
+      assert.deepStrictEqual(
+        unchecked,
+        [],
+        `Give ${unchecked} the typecheck script "${typecheck}".`,
+      );
+    }),
+  );
+
+  // Without the base, a package loses the strict types and every Effect rule, and still passes.
+  it.effect("share one TypeScript configuration", () =>
+    Effect.gen(function* () {
+      const { fs, packages } = yield* load;
+      const read = Effect.fnUntraced(function* (file: string) {
+        const text = yield* fs.readFileString(file);
+        return text.replace(/^\s*\/\/.*$/gm, "");
+      });
+      const configs = yield* Effect.forEach(
+        packages,
+        Effect.fnUntraced(function* ({ folder }) {
+          const config = yield* read(`${folder}/tsconfig.json`).pipe(
+            Effect.orElseSucceed(() => ""),
+          );
+          const base = `${"../".repeat(folder.split("/").length)}tsconfig.base.json`;
+          return { folder, config, base };
+        }),
+        { concurrency: 1 },
+      );
+      const apart = configs
+        .filter(({ config, base }) => !config.includes(`"extends": "${base}"`))
+        .map(({ folder, base }) => `${folder}/tsconfig.json must have "extends": "${base}".`);
+      assert.deepStrictEqual(apart, [], apart.join("\n"));
+      const ownRoot = configs
+        .filter(({ config }) => config.includes('"rootDir":'))
+        .map(({ folder }) => folder);
+      assert.deepStrictEqual(
+        ownRoot,
+        ["tasks"],
+        "Only tasks sets rootDir. Elsewhere it would let a package import another's files by path.",
+      );
+      const shared = yield* read("tsconfig.base.json");
+      const guards = ['"moduleDetection": "force"', '"rootDir": "${configDir}"'];
+      const missing = guards.filter((setting) => !shared.includes(setting));
+      assert.deepStrictEqual(missing, [], `Put back in tsconfig.base.json: ${missing}`);
     }),
   );
 
@@ -247,7 +321,11 @@ layer(NodeServices.layer)("dependencies", (it) => {
           .filter((name) => !(allowedAppDependencies[folder] ?? []).includes(name))
           .map((name) => `${folder}: ${name}`),
       );
-      assert.deepStrictEqual(forbidden, []);
+      assert.deepStrictEqual(
+        forbidden,
+        [],
+        `allowedAppDependencies refuses ${forbidden}. Move what both packages need into one that both may use. Change allowedAppDependencies only if the packages themselves should depend on each other.`,
+      );
     }),
   );
 

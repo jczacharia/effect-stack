@@ -70,10 +70,12 @@ const withoutComments = (source: string) =>
 
 it("every Worker takes its compatibility and logs from worker.ts", async () => {
   const own: Array<string> = [];
+  const declaring: Array<string> = [];
   for await (const { path, source } of sources(
     (path) => /^packages\/(server|infra)\//.test(path) && !path.endsWith("/worker.ts"),
   )) {
     const declaresWorker = /\bCloudflare\.(Worker<|Website\.\w+\()/.test(source);
+    if (declaresWorker) declaring.push(path);
     const code = withoutComments(source);
     // Importing a setting isn't using it.
     const body = code.replace(/^import\s[^;]*;/gm, "");
@@ -82,6 +84,10 @@ it("every Worker takes its compatibility and logs from worker.ts", async () => {
       own.push(path);
   }
   expect(own).toEqual([]);
+  expect(
+    declaring.toSorted(),
+    "List a new Worker's file here. If a listed one is missing, write it as Cloudflare.Worker or Cloudflare.Website, or its settings go unchecked.",
+  ).toEqual(["packages/infra/src/stack.ts", "packages/server/src/api.ts"]);
 });
 
 // Effect UI's three kinds of test, by the module that runs them.
