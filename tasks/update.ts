@@ -38,12 +38,14 @@ export class Updater extends Context.Service<
         const path = yield* Path.Path;
         const shell = yield* makeShell;
 
-        // `bun update` leaves `overrides` alone, and an old override holds its package back.
+        // `bun update` leaves a version written in `overrides` alone, and an old one holds its package back.
         const updateOverrides = Effect.fn("Updater.updateOverrides")(function* (root: string) {
           const text = yield* fs.readFileString(path.join(root, "package.json"));
           const { overrides = {} } = yield* Schema.decodeEffect(Manifest)(text);
+          // `bun update` moves the catalog, and a `catalog:` override follows it.
+          const ownVersions = Record.filter(overrides, (found) => !Equal.equals(found, "catalog:"));
           const settings = yield* Effect.forEach(
-            Record.keys(overrides),
+            Record.keys(ownVersions),
             Effect.fnUntraced(function* (name) {
               const latest = yield* shell.query(root, "bun", ["pm", "view", name, "version"]);
               return `overrides.${name}=${latest}`;

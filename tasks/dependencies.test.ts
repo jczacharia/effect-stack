@@ -6,13 +6,14 @@ import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
-import { readPin } from "./pins.ts";
+import { exactVersion, readPin } from "./pins.ts";
 import { repos } from "./repos.ts";
 
 const Versions = Schema.Record(Schema.String, Schema.String);
 
 const Manifest = Schema.fromJsonString(
   Schema.Struct({
+    workspaces: Schema.Struct({ catalog: Versions }),
     dependencies: Versions,
     devDependencies: Versions,
     overrides: Versions,
@@ -26,8 +27,13 @@ const load = Effect.gen(function* () {
   const fs = yield* FileSystem.FileSystem;
   const text = yield* fs.readFileString("package.json");
   const manifest = yield* Schema.decodeEffect(Manifest)(text);
-  const installed = { ...manifest.dependencies, ...manifest.devDependencies };
-  return { fs, text, manifest, installed };
+  const { catalog } = manifest.workspaces;
+  // An override that says `catalog:` has no version of its own.
+  const ownOverrides = Record.filter(
+    manifest.overrides,
+    (found) => !Equal.equals(found, "catalog:"),
+  );
+  return { fs, text, manifest, catalog, ownOverrides };
 });
 
 /** The packages in `versions` that match `name` but aren't at `version`. */
@@ -40,29 +46,46 @@ const effectFamily = /^(effect|@effect\/(platform-\w+|platform-node-shared|vites
 const alchemyFamily = /^(alchemy|@alchemy\.run\/.+)$/;
 
 layer(NodeServices.layer)("dependencies", (it) => {
-  it.effect("are pinned to exact versions", () =>
+  it.effect("are pinned to exact versions in the catalog", () =>
     Effect.gen(function* () {
-      const { text, installed } = yield* load;
-      yield* Effect.forEach(Record.keys(installed), (name) => readPin(text, name), {
+      const { text, catalog } = yield* load;
+      yield* Effect.forEach(Record.keys(catalog), (name) => readPin(text, name), {
         concurrency: 1,
         discard: true,
       });
     }),
   );
 
+  it.effect("take their versions from the catalog or the workspace", () =>
+    Effect.gen(function* () {
+      const { manifest } = yield* load;
+      const written = { ...manifest.dependencies, ...manifest.devDependencies };
+      const own = Record.filter(written, (found) => !["catalog:", "workspace:*"].includes(found));
+      assert.deepStrictEqual(own, {});
+    }),
+  );
+
+  it.effect("write an exact version in every override of their own", () =>
+    Effect.gen(function* () {
+      const { ownOverrides } = yield* load;
+      const inexact = Record.filter(ownOverrides, (found) => !exactVersion.test(found));
+      assert.deepStrictEqual(inexact, {});
+    }),
+  );
+
   it.effect("keep every Effect package, and its overrides, on one version", () =>
     Effect.gen(function* () {
-      const { installed, manifest } = yield* load;
-      const all = { ...manifest.overrides, ...installed };
-      assert.deepStrictEqual(strays(all, effectFamily, installed["effect"]), []);
-      assert.deepStrictEqual(strays(manifest.overrides, effectFamily, installed["effect"]), []);
+      const { catalog, ownOverrides } = yield* load;
+      assert.deepStrictEqual(strays(catalog, effectFamily, catalog["effect"]), []);
+      assert.deepStrictEqual(strays(ownOverrides, effectFamily, catalog["effect"]), []);
     }),
   );
 
   it.effect("keep every Alchemy package on one version", () =>
     Effect.gen(function* () {
-      const { installed } = yield* load;
-      assert.deepStrictEqual(strays(installed, alchemyFamily, installed["alchemy"]), []);
+      const { catalog, ownOverrides } = yield* load;
+      assert.deepStrictEqual(strays(catalog, alchemyFamily, catalog["alchemy"]), []);
+      assert.deepStrictEqual(strays(ownOverrides, alchemyFamily, catalog["alchemy"]), []);
     }),
   );
 

@@ -17,7 +17,6 @@ A GitHub template for internal, full-stack, pure-Effect apps on Cloudflare. Peop
 ## Non-goals
 
 - Plaid code, SDK or credentials.
-- Workspaces. It is a single app; add packages when a project needs them.
 - A template for standalone CLI tools.
 - Changes to jrepo.
 
@@ -34,10 +33,10 @@ A GitHub template for internal, full-stack, pure-Effect apps on Cloudflare. Peop
 New repo from `just-be-dev/cafe-stack` (reviewed at 2905294).
 
 - Keep: Bun, mise, tsrs + `@effect/tsgo`, Oxlint, Oxfmt, Vitest, Playwright, Vite, Tailwind, UI components, DevTools, telemetry, CI, base-path support, docs structure.
-- Replace: the greeting sample, `src/rpc.ts`, `src/service.ts`, and the routes in `src/api.ts`. The Domain Api takes over the RPC contract.
+- Replace: the greeting sample, its RPC contract, its service and its routes, which the move to workspaces puts in `packages/domain`. The Domain Api takes over the RPC contract.
 - Lint and type rules that must change for Domain, known so far:
-  - `oxlint.config.ts` and `src/platform/boundary.test.ts`: allow `@alchemy.run/domain` in domain folders and in `src/ui/`, and let the UI import the Domain Api.
-  - `tsconfig.json`, per file: `effect/rpc` for middleware, `effect/ai` and `effect/http` for MCP, and `effect/reactivity`, `effect/http` and `effect/socket` for the UI's Domain client.
+  - `packages/domain` and `packages/web` list `@alchemy.run/domain` as a dependency. No lint rule is needed for that; see Workspaces.
+  - `tsconfig.base.json`, per file: `effect/rpc` for middleware, `effect/ai` and `effect/http` for MCP, and `effect/reactivity`, `effect/http` and `effect/socket` for the UI's Domain client.
   - The spike had no policy, projection, query, external system, JSON API or sealed value, so expect more.
 - cafe-stack has no license. Ask its author for one before publishing this template.
 
@@ -61,6 +60,29 @@ Browser ── Website Worker (effect/ui assets, forwards /api, /mcp, /webhooks)
 
 - Domain's RPC lives at exactly `/api`, and `api/*` does not match that. `runWorkerFirst` must list `<base>api`, `<base>api/*`, `<base>mcp` and `<base>webhooks/*`, or those requests get the UI.
 - The JSON and OpenAPI surface is a separate mount, `toHttpApi`, not tried yet. Scripts must use it, not RPC: RPC answers HTTP 200 even for `Unauthorized`. It gives 422 to any failure without `httpApiStatus`, so set 401 and 403 explicitly.
+
+## Workspaces
+
+One Bun workspace. Each package lists what it uses, so the compiler refuses an import that crosses a boundary.
+
+```text
+package.json        workspaces: packages/*, e2e, tasks
+packages/           what we ship
+  domain/           model, Api, stories      -> Domain, Effect
+  server/           Workers, D1, auth, MCP   -> domain
+  web/              Effect UI                -> domain
+  infra/            alchemy.run.ts           -> server, web
+e2e/                Playwright, axe          -> web, and domain for its fake API
+tasks/              repo commands, our lint rules
+```
+
+- Isolated installs, set in `bunfig.toml`. With Bun's hoisted layout, a package can import what another one installed.
+- Anything installed at the root can be imported everywhere, so the root holds only tools: `tsrs`, `@effect/tsgo`, `oxlint`, `oxfmt`, `@enfect/oxlint`, `vitest`. That is why `alchemy.run.ts` is not at the root: `alchemy` would leak into `domain`.
+- Every version is in the root `catalog`, and packages say `catalog:`. One place to update, and `sync-repos` reads the pins there.
+- Each package has a `tsconfig.json` with its own `lib` and `types`: no `document` and no Cloudflare types in `domain`, no Cloudflare types in `web`. Effect's rules stay in one `tsconfig.base.json`.
+- Files are named by kind (`Report.aggregate.ts`), as Domain recommends. Import `./File.ts` inside a package and `@app/domain/File` across packages. No barrel files.
+- `alchemy` runs from the repo root with `--config packages/infra/alchemy.run.ts`, so `.env` and `.alchemy/` stay there. Build every other path from `import.meta`.
+- Add a package only when it needs different dependencies or a boundary to protect.
 
 ## Sample: report requests
 
@@ -179,7 +201,7 @@ The API reports which methods are enabled, never the allowlist.
 ## Sensitive data
 
 - Every aggregate's `decide` ships to the browser, by Domain's design. Put no secrets in it.
-- Keep `validate` Layers and vendor code in server-only files. Domain's default layout puts `validate` beside the view, which ships it.
+- Keep `validate` Layers and vendor code in `packages/server`. Domain's default layout puts `validate` beside the view, which ships it.
 - Events are kept, so they hold ids, statuses and R2 keys only, never report contents.
 - Vendor tokens use Domain's sealed values, so they are encrypted and can be erased by deleting the key.
 - Nothing sensitive goes in logs, spans or MCP results.
@@ -198,7 +220,8 @@ The API reports which methods are enabled, never the allowlist.
 
 - mise pins Bun and Node and runs simple tasks: `check`, `test`, `build`, `dev`, `deploy`.
 - `tasks/main.ts` is an `effect/cli` program for work with logic:
-  - `sync-repos [name...]`: port of jrepo's `apps/vendor`. Uses `git subtree --squash` and the release tag of the version in `package.json`, not the latest version.
+  - `sync-repos [name...]`: port of jrepo's `apps/vendor`. Uses `git subtree --squash` and the release tag of the version in the root catalog, not the latest version.
+  - `update`: moves every dependency to its latest version and commits. `mise run update` then runs `sync-repos` and `check`.
   - `setup`: renames the project, then runs `sync-repos`.
   - `send-webhook`: signs and posts a sample webhook to the local app.
 - Vendored: `effect` and `alchemy`. Add others in one typed list.
@@ -248,11 +271,12 @@ Still true: Domain is beta and its Effect UI adapter is marked experimental, so 
 1. Spike the risks.
 2. Create the repo from cafe-stack and confirm its own checks pass unchanged.
 3. Add the CLI, `sync-repos`, and agent and editor setup.
-4. Add the Domain model with stories.
-5. Add hosting, D1, R2 and Better Auth.
-6. Add webhooks, the HTTP API and MCP.
-7. Build the UI and browser tests.
-8. Write docs, then try `setup` in a repo made from the template.
+4. Move the code into workspaces, without changing behavior.
+5. Add the Domain model with stories.
+6. Add hosting, D1, R2 and Better Auth.
+7. Add webhooks, the HTTP API and MCP.
+8. Build the UI and browser tests.
+9. Write docs, then try `setup` in a repo made from the template.
 
 ## Decided without asking
 
@@ -260,11 +284,12 @@ Still true: Domain is beta and its Effect UI adapter is marked experimental, so 
 
 ## Approved on 2026-12-25
 
-1. Allow Domain in the domain folders and the UI, with unstable APIs allowed per file.
+1. Allow Domain in `packages/domain` and `packages/web`, with unstable APIs allowed per file.
 2. "Remove access" bans the user. Open pages stop within 1 minute, or on the next change for sensitive views.
 3. Business rules in `decide` are readable in the browser, and the page grows by about 81 kB.
 4. A key is needed even to list the MCP tools.
 5. API keys expire after 90 days, with no rate limit to begin with.
 6. Refuse changes from other sites, cap agents at `member`, and create the local seed through `internalAdapter`.
+7. Use Bun workspaces, with `tasks` and `e2e` as packages too.
 
 Browser tests against the real local app (part 4): start `alchemy dev` with throwaway state, and remove deploy credentials from its environment first.

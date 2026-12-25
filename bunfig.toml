@@ -1,3 +1,7 @@
+[install]
+# Each package sees only the dependencies it declares.
+linker = "isolated"
+
 [test]
 # Tests run on Vitest. This stops an accidental `bun test` and names the right command.
 preload = ["./tasks/no-bun-test.ts"]

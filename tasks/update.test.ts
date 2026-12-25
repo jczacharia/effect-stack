@@ -97,6 +97,16 @@ layer(NodeServices.layer)("Updater", (it) => {
     }),
   );
 
+  it.effect("leaves an override that follows the catalog", () =>
+    Effect.gen(function* () {
+      const followed = (version: string) => ({ other: "catalog:", "@scope/held-back": version });
+      const { root, read } = yield* makeProject(manifest("1.0.0", followed("1.0.0")));
+      yield* update(root, movesPackages);
+      const after = yield* read("package.json");
+      assert.strictEqual(after, manifest("2.0.0", followed("2.0.0")));
+    }),
+  );
+
   it.effect("works without overrides", () =>
     Effect.gen(function* () {
       const { root, read } = yield* makeProject(manifest("1.0.0"));

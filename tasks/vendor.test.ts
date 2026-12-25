@@ -50,7 +50,7 @@ const makeRepo = Effect.gen(function* () {
   return repo;
 });
 
-const manifest = (version: string) => JSON.stringify({ dependencies: { up: version } });
+const manifest = (version: string) => JSON.stringify({ workspaces: { catalog: { up: version } } });
 
 const fixture = Effect.gen(function* () {
   const upstream = yield* makeRepo;

@@ -4,8 +4,7 @@ import * as Effect from "effect/Effect";
 import { PinError, readPin } from "./pins.ts";
 
 const manifest = JSON.stringify({
-  dependencies: { effect: "4.2.1", alchemy: "2.0.0-beta.88" },
-  devDependencies: { vitest: "5.1.2", ranged: "^4.2.1" },
+  workspaces: { catalog: { effect: "4.2.1", alchemy: "2.0.0-beta.88", ranged: "^4.2.1" } },
 });
 
 it.effect("reads an exact version", () =>
@@ -22,13 +21,6 @@ it.effect("reads a prerelease", () =>
   }),
 );
 
-it.effect("reads devDependencies", () =>
-  Effect.gen(function* () {
-    const version = yield* readPin(manifest, "vitest");
-    assert.strictEqual(version, "5.1.2");
-  }),
-);
-
 it.effect("rejects a range", () =>
   Effect.gen(function* () {
     const error = yield* Effect.flip(readPin(manifest, "ranged"));
@@ -36,7 +28,8 @@ it.effect("rejects a range", () =>
     assert.deepInclude(error, {
       package: "ranged",
       found: "^4.2.1",
-      message: "package.json must pin ranged to an exact version, found ^4.2.1",
+      message:
+        "package.json must pin ranged to an exact version in workspaces.catalog, found ^4.2.1",
     });
     assert.strictEqual(error[CliError.userMessage], error.message);
   }),
@@ -50,7 +43,7 @@ it.effect("rejects a missing package", () =>
   }),
 );
 
-it.effect("works without either dependency key", () =>
+it.effect("works without a catalog", () =>
   Effect.gen(function* () {
     const error = yield* Effect.flip(readPin("{}", "effect"));
     assert.instanceOf(error, PinError);
