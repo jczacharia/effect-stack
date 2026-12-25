@@ -1,0 +1,54 @@
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import { assert, layer } from "@effect/vitest";
+import * as Array from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
+
+/** Everything people and agents are told to read. docs/superpowers/ records past plans. */
+const documents = [
+  "AGENTS.md",
+  "README.md",
+  "docs/architecture.md",
+  "docs/cloudflare.md",
+  "docs/guardrails.md",
+  "docs/tooling.md",
+  "patches/README.md",
+];
+
+// [text](relative/path#anchor)
+const links = /\]\((?!https?:|#)([^)#\s]+)/g;
+// `src/api.ts`, `tasks/`: a path from the repo root, without globs or placeholders.
+const paths =
+  /`((?:src|tasks|e2e|docs|public|patches|repos|node_modules|\.claude|\.vscode|\.github)\/[\w./@-]*)`/g;
+
+const capture = (text: string, pattern: RegExp) =>
+  Array.fromIterable(text.matchAll(pattern)).flatMap(([, found]) => (found ? [found] : []));
+
+layer(NodeServices.layer)("documents", (it) => {
+  it.effect("only name files that exist", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const hasVendored = yield* fs.exists("repos");
+      const missing = yield* Effect.forEach(
+        documents,
+        Effect.fnUntraced(function* (document) {
+          const text = yield* fs.readFileString(document);
+          const targets = [
+            ...capture(text, links).map((link) => path.join(path.dirname(document), link)),
+            // repos/ is missing until the first `mise run sync-repos`.
+            ...capture(text, paths).filter((found) => hasVendored || !found.startsWith("repos/")),
+          ];
+          return yield* Effect.filter(
+            targets,
+            (target) => fs.exists(target).pipe(Effect.map((exists) => !exists)),
+            { concurrency: 8 },
+          );
+        }),
+        { concurrency: 1 },
+      );
+      assert.deepStrictEqual(Array.flatten(missing), []);
+    }),
+  );
+});

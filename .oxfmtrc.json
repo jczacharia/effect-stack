@@ -1,1 +1,7 @@
-{ "ignorePatterns": ["repos/**"] }
+{
+  "ignorePatterns": [
+    "repos/**",
+    ".claude/skills/alchemy-domain/**",
+    ".agents/skills/alchemy-domain/**"
+  ]
+}

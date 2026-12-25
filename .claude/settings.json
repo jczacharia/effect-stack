@@ -2,11 +2,43 @@
   "enabledPlugins": {
     "typescript-lsp@claude-plugins-official": false
   },
+  "claudeMdExcludes": [
+    "**/repos/**/CLAUDE.md",
+    "**/repos/**/AGENTS.md",
+    "**/repos/**/.claude/rules/**"
+  ],
+  "permissions": {
+    "deny": [
+      "Edit(/repos/**)",
+      "Skill(alchemy-provider)",
+      "Skill(audit)",
+      "Skill(harden)",
+      "Skill(pr-queue)",
+      "Skill(prepare-release)",
+      "Skill(release-blog)",
+      "Skill(write-docs)"
+    ],
+    "ask": [
+      "Bash(mise run deploy*)",
+      "Bash(bun run deploy*)",
+      "Bash(*alchemy deploy*)",
+      "Bash(*alchemy destroy*)",
+      "Bash(git push*)",
+      "Bash(gh pr create*)",
+      "Bash(gh pr merge*)",
+      "Bash(gh release create*)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {
         "matcher": "Edit|Write",
-        "hooks": [{ "type": "command", "command": "sleep 1" }]
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sleep 1"
+          }
+        ]
       }
     ]
   }

@@ -17,6 +17,36 @@
     "plugins": [
       {
         "name": "@effect/language-service",
+        "ignoreEffectSuggestionsInTscExitCode": false,
+        "diagnosticSeverity": {
+          // Warnings by default. They fail the check, so they must not look optional.
+          "unstableApiUsage": "error",
+          "experimentalApiUsage": "error",
+          "yieldInCallArgument": "error",
+          "missingConcurrencyOption": "error",
+          "effectTryWithoutCatch": "error",
+          "anyUnknownInErrorContext": "error",
+          "nestedEffectGenYield": "error",
+          "preferSchemaTaggedError": "error",
+          "extendsNativeError": "error",
+          "instanceOfSchema": "error",
+          "newPromise": "error",
+          "nodeBuiltinImport": "error",
+          "globalConsole": "error",
+          "globalConsoleInEffect": "error",
+          "globalDate": "error",
+          "globalDateInEffect": "error",
+          "globalFetch": "error",
+          "globalFetchInEffect": "error",
+          "globalRandom": "error",
+          "globalRandomInEffect": "error",
+          "globalTimers": "error",
+          "globalTimersInEffect": "error",
+          "cryptoRandomUUID": "error",
+          "cryptoRandomUUIDInEffect": "error",
+          "processEnv": "error",
+          "processEnvInEffect": "error"
+        },
         "allowedDuplicatedPackages": ["effect-oxlint"],
         "allowedExperimentalApis": ["@effect/ui-devtools"],
         "overrides": [
@@ -80,11 +110,34 @@
                 "effect/testing"
               ]
             }
+          },
+          // Playwright and build configs run outside Effect.
+          {
+            "include": ["e2e/**/*.ts", "*.config.ts"],
+            "options": { "diagnosticSeverity": { "nodeBuiltinImport": "off", "processEnv": "off" } }
+          },
+          // Starter code that predates these rules. Remove a file when you rewrite it.
+          {
+            "include": [
+              "src/api.ts",
+              "src/api.test.ts",
+              "src/rpc.test.ts",
+              "src/platform/boundary.test.ts",
+              "src/ui/api.test.ts"
+            ],
+            "options": {
+              "diagnosticSeverity": {
+                "yieldInCallArgument": "off",
+                "nodeBuiltinImport": "off",
+                "newPromise": "off"
+              }
+            }
           }
         ]
       }
     ]
   },
+  "exclude": ["tasks/fixtures"],
   "include": [
     "src/**/*.ts",
     "e2e/**/*.ts",

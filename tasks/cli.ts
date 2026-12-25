@@ -25,8 +25,11 @@ const syncRepos = Command.make(
     const selected = Array.isReadonlyArrayEmpty(names)
       ? repos
       : repos.filter((repo) => names.includes(repo.name));
-    // One at a time (the default), because every sync commits.
-    yield* Effect.forEach(selected, (repo) => vendor.sync(repo), { discard: true });
+    // One at a time, because every sync commits.
+    yield* Effect.forEach(selected, (repo) => vendor.sync(repo), {
+      concurrency: 1,
+      discard: true,
+    });
   }),
 ).pipe(
   Command.withDescription("Vendor the source of the pinned versions into repos/"),

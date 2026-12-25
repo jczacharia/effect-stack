@@ -6,6 +6,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import Api from "./api.ts";
+import { compatibility, logs } from "./worker.ts";
 
 /** A path prefix with leading and trailing slashes, like `/` or `/my-app/`. */
 const BasePath = Schema.String.check(
@@ -83,13 +84,10 @@ export const App = Cloudflare.Website.Vite("App", {
     onNone: () => ({}),
     onSome: ({ domain, routes }) => ({ domain, routes }),
   }),
-  compatibility: {
-    date: "2026-10-04",
-    flags: ["enable_request_signal", "request_signal_passthrough"],
-  },
+  compatibility,
   observability: {
     enabled: true,
-    logs: { enabled: true, invocationLogs: true, headSamplingRate: 1, persist: true },
+    logs,
     traces: { enabled: true, headSamplingRate: 1, persist: true },
   },
 });

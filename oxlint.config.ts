@@ -19,11 +19,50 @@ const platformPaths = {
   message: "Platform imports domain, never the reverse. Depend on a capability contract instead.",
 };
 
+const vendored = {
+  regex: "(?:^|/)repos/",
+  message: "repos/ is reference only. Import from the installed package.",
+};
+
 export default defineConfig({
-  ignorePatterns: ["repos/**"],
-  plugins: ["typescript"],
-  jsPlugins: [...effect.configs.recommended.jsPlugins],
+  ignorePatterns: ["repos/**", "tasks/fixtures/**"],
+  plugins: ["typescript", "vitest"],
+  jsPlugins: [...effect.configs.recommended.jsPlugins, "./tasks/lint.ts"],
   rules: {
+    "repo/no-strict-equality": "error",
+    "repo/no-throw": "error",
+    "repo/no-expect": "error",
+    "repo/prefer-effect-fn": "error",
+    "repo/effect-fn-span-name": "error",
+    "repo/no-raw-color": "error",
+    "no-restricted-imports": ["error", { patterns: [vendored] }],
+    "no-restricted-properties": [
+      "error",
+      {
+        object: "JSON",
+        property: "parse",
+        message: "Decode with Schema.fromJsonString(Shape), which checks the shape too.",
+      },
+    ],
+    "vitest/no-conditional-in-test": "error",
+    // Doesn't know it.effect, so it reports every assertion inside one.
+    "vitest/no-standalone-expect": "off",
+    "effect/avoid-direct-tag-checks": "error",
+    "effect/avoid-mutable-state": "error",
+    "effect/avoid-schema-suffix": "error",
+    "effect/avoid-untagged-errors": "error",
+    "effect/effect-catchall-default": "error",
+    "effect/effect-promise-vs-trypromise": "error",
+    "effect/effect-run-in-body": "error",
+    "effect/no-barrel-imports": "error",
+    "effect/no-cause-in-http-response": "error",
+    "effect/no-length-comparison": "error",
+    "effect/no-unsupported-tailwind-spacing": "error",
+    "effect/prefer-effect-is": "error",
+    "effect/prefer-namespace-imports": "error",
+    "effect/prefer-redacted-config": "error",
+    "effect/require-schema-type-alias": "error",
+    "effect/use-temp-file-scoped": "error",
     "effect/avoid-non-null-assertion": "error",
     "effect/no-chained-type-assertions": "error",
     "effect/no-module-mocking": "error",
@@ -40,11 +79,76 @@ export default defineConfig({
     ],
   },
   overrides: [
+    // A test may run a Promise that is known to resolve.
+    {
+      files: ["**/*.test.ts"],
+      rules: { "effect/effect-promise-vs-trypromise": "off" },
+    },
+    // Every rule here is an Effect generator that needs no setup, so it never yields.
+    { files: ["tasks/lint.ts"], rules: { "require-yield": "off" } },
+    // The two places that run an Effect themselves.
+    {
+      files: ["src/ui/entry.ts", "src/platform/cloudflare/stack.ts"],
+      rules: { "effect/effect-run-in-body": "off", "repo/no-throw": "off" },
+    },
+    {
+      files: ["src/platform/cloudflare/**/*.ts"],
+      rules: { "repo/no-asserted-read": "error" },
+    },
+    // stack.ts runs at plan time, where a failure should stop the deploy.
+    {
+      files: ["src/platform/cloudflare/**/*.ts"],
+      excludeFiles: ["src/platform/cloudflare/stack.ts", "**/*.test.ts"],
+      rules: { "repo/no-or-die": "error" },
+    },
+    // Playwright has its own expect and runs outside Effect.
+    {
+      files: ["e2e/**/*.ts", "playwright.config.ts"],
+      rules: {
+        "repo/no-strict-equality": "off",
+        "repo/no-expect": "off",
+        "effect/effect-promise-vs-trypromise": "off",
+      },
+    },
+    // Starter code that predates these rules. Remove a file from the list when you rewrite it,
+    // and don't add new ones.
+    {
+      files: [
+        "src/api.ts",
+        "src/api.test.ts",
+        "src/rpc.test.ts",
+        "src/platform/boundary.test.ts",
+        "src/platform/cloudflare/edge.ts",
+        "src/platform/cloudflare/stack.ts",
+        "src/platform/cloudflare/stack.test.ts",
+        "src/ui/App.story.test.ts",
+        "src/ui/api.test.ts",
+        "src/ui/entry.ts",
+        "src/ui/components/ui/bubble.ts",
+        "src/ui/components/ui/button.ts",
+        "src/ui/components/ui/input.ts",
+        "src/ui/components/ui/textarea.ts",
+        "src/ui/components/ui/trace.ts",
+        "src/ui/components/ui/trace.play.test.ts",
+      ],
+      rules: {
+        "repo/no-strict-equality": "off",
+        "repo/no-expect": "off",
+        "repo/prefer-effect-fn": "off",
+        "vitest/no-conditional-in-test": "off",
+        "effect/avoid-direct-tag-checks": "off",
+        "effect/avoid-untagged-errors": "off",
+        "effect/no-length-comparison": "off",
+      },
+    },
     {
       files: ["src/**/*.ts"],
       excludeFiles: ["src/ui/**", "src/platform/**"],
       rules: {
-        "no-restricted-imports": ["error", { patterns: [...backendOnlyPackages, platformPaths] }],
+        "no-restricted-imports": [
+          "error",
+          { patterns: [vendored, ...backendOnlyPackages, platformPaths] },
+        ],
       },
     },
     {
@@ -54,6 +158,7 @@ export default defineConfig({
           "error",
           {
             patterns: [
+              vendored,
               ...backendOnlyPackages.map(({ regex }) => ({
                 regex,
                 message: "The browser UI can't load Worker, Alchemy, or agents modules.",
@@ -74,6 +179,7 @@ export default defineConfig({
           "error",
           {
             patterns: [
+              vendored,
               ...backendOnlyPackages.map(({ regex }) => ({
                 regex,
                 message: "Browser tests serve the portable API routes, not the Workers.",

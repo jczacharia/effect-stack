@@ -17,31 +17,15 @@ edge.ts ── service binding ── Api Worker ◀── direct client (worker
                                    └── D1 / Durable Objects / AI, when added
 ```
 
-The Website is a `Cloudflare.Website.Vite` with `env: { API: Api, BASE_PATH }`, `assets.runWorkerFirst: ["<base>api/*"]`, and `assets.notFoundHandling: "single-page-application"`, so unmatched paths serve `index.html` for client-side routes, where the base path is `/` unless `BASE_PATH` sets a prefix. The API is a `Cloudflare.Worker` that keeps Alchemy's default `workersDev: true`, which gives it a stable workers.dev URL and per-version preview URLs. `edge.ts` gets its env type from `Cloudflare.InferEnv<typeof App>` and only forwards requests to the binding, stripping the base path first. Routing and business logic live in the API. The typed RPC endpoint, `POST /api/rpc`, needs no edge changes: it matches `<base>api/*` like any other API route, and the UI posts to `${import.meta.env.BASE_URL}api/rpc`.
+The edge only forwards requests; routing and business logic live in the API. Both Workers are public, so enforce authorization in the API, where both paths arrive.
 
-Both Workers are public. When the product needs protected operations, enforce authentication and authorization in the API, since requests can arrive directly or through the Website.
-
-Both Workers use compatibility date `2026-10-04`. When you move it, test the new date rather than relying on Cloudflare's default.
-
-Both Workers also set `enable_request_signal` and `request_signal_passthrough`. The first makes `request.signal` abort when the client disconnects; it is experimental and has no default-on date. The second carries that signal to a subrequest when a Worker forwards the incoming request, which `edge.ts` does over the service binding, so a client abort can reach the API. What's verified and what isn't:
-
-- Verified locally: both Workers boot with the flags under `alchemy dev`, and `/api/health` answers through the Website URL.
-- Not verified: propagation itself. Under `alchemy dev`, a Bun proxy sits in front of each local Worker and doesn't pass client disconnects on, so `request.signal` never aborted locally, not even on direct requests to the API. Check it on a deployed preview stage.
-- Since `2.0.0-beta.85`, Alchemy's Effect bridge interrupts the handler fiber when the signal aborts, as Effect's own `HttpEffect.toWebHandler` does: finalizers run, kept alive with `waitUntil`, and the response is a 499 (`@alchemy.run/cloudflare`, `src/Workers/HttpServer.ts`). Without `enable_request_signal`, Cloudflare cancels the request and finalizers never run.
-
-Remove both flags if a Worker misbehaves around request cloning or cancellation.
+Settings that every Worker shares are in `src/platform/cloudflare/worker.ts`, with what is and isn't verified about them.
 
 ## Telemetry
 
-`stack.ts` turns on persisted invocation logs and traces for the Website. `api.ts` turns on persisted invocation logs and provides `Cloudflare.Telemetry({ headSamplingRate: 1, persist: true })` on the Worker's outer Effect. That layer adds the API's trace configuration at plan time and builds a fresh tracer for each invocation. Keep it on the Worker host, not on domain services or a runtime shared across requests.
+Cloudflare records its own spans once `traces` is on. `Cloudflare.Telemetry` in `api.ts` adds the spans from `Effect.withSpan` and `Effect.fn` to the same view. Keep it on the Worker host, not on a domain service or a runtime shared across requests.
 
-`observability.traces` on its own records Cloudflare's platform spans. The Telemetry layer adds `Api.request` and any `Effect.withSpan` or `Effect.fn` spans to the same waterfall, next to platform operations like fetch and D1. It needs a compatibility date of `2026-07-28` or later. Don't set `observability.traces` explicitly on the API; an explicit setting overrides what the layer contributes.
-
-Sampling is `1` (every request) with dashboard persistence. When traffic grows, tune the Website's logs and traces, the API's logs, and the API's Telemetry layer together.
-
-To check it after a deploy, request `/api/health` and open each Worker under **Workers & Pages → Observability**. You should see an API invocation with an `Api.request` span. Requests served entirely from static assets skip the edge handler. Native tracing forwards scalar span attributes and completion status; span events, links, and structured attributes are dropped.
-
-Keep secrets, auth headers, request and response bodies, and entity data out of logs and spans. Use stable operation names and harmless attributes. Check what request metadata Cloudflare collects and how long it keeps it before you handle personal data.
+To check it after a deploy, request `/api/health` and open each Worker under **Workers & Pages → Observability**. The API should show an invocation with an `Api.request` span. Requests served from static assets skip the edge handler. Span events, links and structured attributes are dropped.
 
 ## Plan time and runtime
 
@@ -88,12 +72,6 @@ Turn verified identity into a platform-independent, request-scoped service and c
 
 ## Optional: SSR and prerendering
 
-The Website serves a client-rendered Effect UI app from static assets. Effect UI can also render on the server: `HtmlServer` renders a component to HTML, `effect/ui/html/HtmlServerVite` serves pages from a Vite build, and the client entry hydrates what the server rendered with `HtmlHydrate` instead of mounting with `BrowserHost`. See the server rendering guide in `node_modules/effect/ai-docs/src/90_ui/09_server/` (`10_server-rendering.ts`, `20_hydration.ts`), and the source in `repos/effect/packages/effect/src/ui/` after `mise run effect-ui:source`.
+The Website serves a client-rendered Effect UI app from static assets. Effect UI can also render on the server: `HtmlServer` renders a component to HTML, `effect/ui/html/HtmlServerVite` serves pages from a Vite build, and the client entry hydrates what the server rendered with `HtmlHydrate` instead of mounting with `BrowserHost`. See the server rendering guide in `node_modules/effect/ai-docs/src/90_ui/09_server/` (`10_server-rendering.ts`, `20_hydration.ts`), and the source in `repos/effect/packages/effect/src/ui/`.
 
 This is a variant, not the default. Prerendered pages can still ship as assets. Rendering at request time needs the Website Worker to run the server bundle for page requests instead of only forwarding `/api/*`, which changes `edge.ts` and `runWorkerFirst` and adds hydration checks. Plan it as its own change.
-
-## References
-
-- [Alchemy documentation index](https://alchemy.run/llms.txt). Append `.md` to any docs page URL for Markdown.
-- `node_modules/alchemy/src` (core) and `node_modules/@alchemy.run/cloudflare/src` (Cloudflare provider), the final word on the installed version.
-- [Cloudflare Workers](https://developers.cloudflare.com/workers/), [Workers Observability](https://developers.cloudflare.com/workers/observability/), [Durable Objects](https://developers.cloudflare.com/durable-objects/), and [D1](https://developers.cloudflare.com/d1/).

@@ -10,6 +10,16 @@ Split a module when part of it has its own state, invariants, dependencies, or l
 
 A facade is fine when callers need one entry point. It should compose the pieces and join their results, and leave the business logic in the pieces.
 
+As the app grows, a domain gets `src/<domain>/` with its model, RPC contract, service, storage rules and tests. Its Cloudflare adapter goes in `src/platform/cloudflare/`, and shared HTTP routes in an `http` folder. In the UI, each route gets a component in the `pages` folder of `src/ui/`, in folders that mirror the URL. Pages never import the root app: a parent passes them props and maps their events to its own Messages.
+
+```text
+Cloudflare host ──→ HTTP/application ──→ domain models + capability contracts
+       │                                      ▲
+       └── selects adapters/layers ────────────┘
+
+UI entry ──→ root ──→ pages ──→ shared components, queries, domain
+```
+
 ## Isolate platform code
 
 SDK bindings, database adapters, deployment declarations, native entry points, and runtime glue go under `platform/<provider>/`. Service contracts and business rules stay in their domains.
@@ -85,9 +95,3 @@ Refactor structure and change behavior in separate steps. Keep serialized contra
 - Is this safe to retry or replay?
 - Which stored contracts have to stay compatible?
 - Which test fails if the guarantee breaks?
-
-## References
-
-- [Effect Solutions: Services and Layers](https://www.effect.solutions/services-and-layers)
-- [Effect Solutions: Data Modeling](https://www.effect.solutions/data-modeling)
-- [Effect Solutions: Config](https://www.effect.solutions/config)

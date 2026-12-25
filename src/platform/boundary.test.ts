@@ -90,3 +90,40 @@ it("the UI bundle reaches backend code only through the shared contract and mode
   }
   expect(violations).toEqual([]);
 });
+
+// Tests import components without starting the app, so only entry.ts may mount it.
+it("only src/ui/entry.ts mounts the UI", async () => {
+  const mounting: Array<string> = [];
+  for await (const { path, source } of sources((path) => path.startsWith("ui/"))) {
+    if (source.includes("BrowserHost.mount(")) {
+      mounting.push(path);
+    }
+  }
+  expect(mounting).toEqual(["ui/entry.ts"]);
+});
+
+it("every Worker takes its compatibility and logs from worker.ts", async () => {
+  const own: Array<string> = [];
+  for await (const { path, source } of sources(
+    (path) => path.startsWith("platform/") && !/\/(worker|boundary\.test)\.ts$/.test(path),
+  )) {
+    if (/\b(compatibility|logs): \{/.test(source)) own.push(path);
+  }
+  expect(own).toEqual([]);
+});
+
+// Effect UI's three kinds of test, by the module that runs them.
+const uiTests = { Story: "story", HtmlScene: "scene", HtmlPlay: "play" };
+
+it("UI tests are named after the kind of test they hold", async () => {
+  const misnamed: Array<string> = [];
+  for await (const { path, source } of sources((path) => /^ui\/.*\.test\.ts$/.test(path))) {
+    const kinds = Object.entries(uiTests).filter(([module]) => source.includes(`${module}.make(`));
+    if (kinds.length > 0 && !kinds.some(([, kind]) => path.endsWith(`.${kind}.test.ts`))) {
+      misnamed.push(
+        `${path}: name it <Name>.${kinds.map(([, kind]) => kind).join(" or ")}.test.ts`,
+      );
+    }
+  }
+  expect(misnamed).toEqual([]);
+});
