@@ -19,9 +19,4 @@ export default defineConfig({
     functions: ["cva", "cn", "cx", "clsx", "class", "classes"],
     stylesheet: "packages/web/src/styles.css",
   },
-  ignorePatterns: [
-    "reference-repos/**",
-    ".claude/skills/alchemy-domain/**",
-    ".agents/skills/alchemy-domain/**",
-  ],
 } satisfies OxfmtConfig);

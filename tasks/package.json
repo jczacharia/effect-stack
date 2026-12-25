@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@effect/platform-bun": "catalog:",
     "@oxlint/plugins": "catalog:",
     "effect": "catalog:"
   },

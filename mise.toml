@@ -53,14 +53,36 @@ description = "Add a Cloudflare profile for Alchemy"
 run = "alchemy profile edit --add Cloudflare"
 
 [tasks.update]
-description = "Move every dependency to its latest version, sync reference-repos/, then check. Commits"
-run = ["bun tasks/src/main.ts update", { task = "sync-repos" }, { task = "check" }]
+description = "Move every dependency to its latest version, sync reference-repos/, then check"
+run = ["bun update --latest", { task = "sync-repos" }, { task = "check" }]
 
 [tasks.sync-repos]
-description = "Vendor the source of the pinned Effect and Alchemy versions into reference-repos/"
-# mise would otherwise answer --help itself instead of passing it to the command.
-raw_args = true
-run = "bun tasks/src/main.ts sync-repos"
+description = "Clone the source of the pinned Effect and Alchemy versions into reference-repos/"
+run = '''
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Clones a repository at the tag of its catalog version, unless that version is already there.
+sync() {
+  name=$1 url=$2 tag_prefix=$3
+  folder=reference-repos/$name
+  wanted=$(bun -p "require('./package.json').workspaces.catalog['$name']")
+  found=$(bun -p "require('./$folder/packages/$name/package.json').version" 2>/dev/null || true)
+  if [ "$found" = "$wanted" ]; then
+    echo "$folder already has $wanted"
+    return
+  fi
+  # Clone beside the old source, so a failed download leaves it in place.
+  rm -rf "$folder.new"
+  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$tag_prefix$wanted" "$url" "$folder.new"
+  rm -rf "$folder"
+  mv "$folder.new" "$folder"
+  echo "$folder now has $wanted"
+}
+
+sync effect https://github.com/Effect-TS/effect.git effect@
+sync alchemy https://github.com/alchemy-run/alchemy.git v
+'''
 
 [tasks.patch]
 description = "Prepare a dependency in node_modules for patching"

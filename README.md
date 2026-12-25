@@ -47,11 +47,10 @@ e2e/src/
   *.spec.ts                      Playwright and axe tests of the built UI
   api.ts                         serves the real API routes to the page
   page.ts                        shared page checks (clean boot, CSP, focus)
-tasks/src/                       repo commands written in Effect (`update`,
-                                 `sync-repos`), our own lint rules and repo
-                                 checks
+tasks/src/                       our own lint rules and repo checks
 reference-repos/                 read-only source of the pinned Effect and
                                  Alchemy versions, from `mise run sync-repos`
+                                 (ignored by git)
 ```
 
 Root files configure Bun, mise, Node.js, TypeScript (checked by tsrs), language servers for VS Code, Zed, Neovim, and Claude Code, Vitest with `@effect/vitest`, Oxlint/Oxfmt, the Effect UI DevTools MCP server, and dependency patches. Vite is configured in `packages/web/vite.config.ts` and Playwright in `e2e/playwright.config.ts`. Each package has its own `package.json` and `tsconfig.json`; the root `package.json` holds every dependency's version.
@@ -64,7 +63,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run 
 2. Decide on the product's domain names, who owns which data, how users authenticate, and whether you need D1, Durable Objects, or AI.
 3. Rename things: `name` in `package.json`, the `project-starter` stack name in `packages/infra/src/stack.ts`, the app name in `packages/server/src/api.ts`, and the page title, description, theme colors, and content in `packages/web/index.html` and `packages/web/src/`, plus `packages/web/public/favicon.svg`. Resource names stick once deployed, so settle them before the first deploy.
 4. Run `mise trust && mise install`. It installs Bun, Node.js for Vitest, and the locked dependencies. Read the [tooling guide](docs/tooling.md) before upgrading dependencies.
-5. `reference-repos/` already holds the source of the pinned Effect and Alchemy versions, for you and your agents to read. The template copy leaves out the git history that updating it needs, so before your first `mise run sync-repos`, delete `reference-repos/` and commit. The command adds both again and makes its own commits.
+5. Run `mise run sync-repos`. It clones the source of the pinned Effect and Alchemy versions into `reference-repos/`, for you and your agents to read. Git ignores the folder, so do this once in every clone.
 6. Replace the sample service and counter with your first real feature. Keep Cloudflare code in `packages/server/src/` and `packages/infra/src/`, and runtime boot in `packages/web/src/entry.ts`.
 7. Add your product's invariants to `AGENTS.md`, rewrite this README, and run the [checks](docs/guardrails.md).
 

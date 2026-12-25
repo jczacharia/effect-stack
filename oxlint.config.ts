@@ -21,6 +21,23 @@ const backend = {
   message: "The UI may import only @app/domain/rpc and @app/domain/model.",
 };
 
+const platform = {
+  group: [
+    "alchemy",
+    "alchemy/**",
+    "agents",
+    "agents/**",
+    "@alchemy.run/**",
+    "!@alchemy.run/domain",
+    "!@alchemy.run/domain/**",
+    "@cloudflare/**",
+    "@app/server/**",
+    "@app/infra/**",
+  ],
+  message:
+    "Only packages/server and packages/infra may use the platform. Put the code that needs it there.",
+};
+
 const vendored = {
   regex: "(?:^|/)reference-repos/",
   message: "reference-repos/ is reference only. Import from the installed package.",
@@ -57,7 +74,6 @@ export default defineConfig({
     typeAware: true,
     typeCheck: false,
   },
-  ignorePatterns: ["reference-repos/**"],
   plugins: ["import", "effecttsgo", "typescript", "node", "unicorn", "oxc", "vitest"],
   jsPlugins: ["./tasks/src/lint.ts"],
   rules: {
@@ -211,7 +227,7 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": [
           "error",
-          { paths: noExpect, patterns: [vendored, platformPaths, domainHosts] },
+          { paths: noExpect, patterns: [vendored, platform, platformPaths, domainHosts] },
         ],
       },
     },
@@ -229,7 +245,7 @@ export default defineConfig({
       rules: {
         "no-restricted-imports": [
           "error",
-          { paths: noExpect, patterns: [vendored, platformPaths, domainHosts, backend] },
+          { paths: noExpect, patterns: [vendored, platform, platformPaths, domainHosts, backend] },
         ],
       },
     },
@@ -248,7 +264,10 @@ export default defineConfig({
         "packages/web/src/rpc.test.ts",
       ],
       rules: {
-        "no-restricted-imports": ["error", { patterns: [vendored, platformPaths, domainHosts] }],
+        "no-restricted-imports": [
+          "error",
+          { patterns: [vendored, platform, platformPaths, domainHosts] },
+        ],
       },
     },
   ],

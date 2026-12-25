@@ -12,3 +12,6 @@ test-results/
 playwright-report/
 .claude/settings.local.json
 *.log
+
+# Source of the pinned Effect and Alchemy versions, from `mise run sync-repos`
+/reference-repos/

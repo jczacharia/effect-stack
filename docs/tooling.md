@@ -6,14 +6,14 @@
 
 `mise run check` is the only place a code rule needs to live:
 
-| Where                            | What it holds                                                                                                                                          |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `oxlint.config.ts`               | Every lint rule: Oxlint's and the Effect rules (`effecttsgo/*`), chosen as Alchemy does. Also what the UI may import. `mise run lint` checks types too |
-| `tasks/src/lint.ts`              | The two rules no tool has. The message says what to write instead                                                                                      |
-| `tsconfig.base.json`             | Type rules, and options for the Effect rules                                                                                                           |
-| `tasks/src/workers.test.ts`      | Every Worker shares its compatibility and log settings                                                                                                 |
-| `tasks/src/dependencies.test.ts` | What each package may list, where versions and source files go, documented patches, `reference-repos/` in step with the pins                           |
-| `tasks/src/docs.test.ts`         | Links, and backticked paths under the top folders, exist. Source paths name their package                                                              |
+| Where                            | What it holds                                                                                                                                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `oxlint.config.ts`               | Every lint rule: Oxlint's and the Effect rules (`effecttsgo/*`), chosen as Alchemy does. Also which packages may import the platform, and what the UI may import. `mise run lint` checks types too |
+| `tasks/src/lint.ts`              | The two rules no tool has. The message says what to write instead                                                                                                                                  |
+| `tsconfig.base.json`             | Type rules, and options for the Effect rules                                                                                                                                                       |
+| `tasks/src/workers.test.ts`      | Every Worker shares its compatibility and log settings                                                                                                                                             |
+| `tasks/src/dependencies.test.ts` | Exact versions, all in the catalog; one version of Effect and one of Alchemy; only tools at the root; `reference-repos/` in step with the catalog                                                  |
+| `tasks/src/docs.test.ts`         | Links, and backticked paths under the top folders, exist                                                                                                                                           |
 
 To add a rule, look in this order: Oxlint's own rules (`no-restricted-imports` and `no-restricted-properties` cover most bans), `effecttsgo`, then `tasks/src/lint.ts`. Break the rule on purpose and see lint fail. An unknown rule or a missing Effect patch stops lint by itself, but **three mistakes are silent**: without `typeAware`, no `effecttsgo` rule runs; a rule whose plugin isn't in `plugins` never runs; and some `effecttsgo` rules do nothing until `tsconfig.base.json` gives them options. Write a rule down in `AGENTS.md` only if no tool can check it and agents get it wrong without being told.
 
@@ -30,7 +30,7 @@ To add a rule, look in this order: Oxlint's own rules (`no-restricted-imports` a
 
 - **tsrs, not `typescript`.** [tsrs](https://github.com/oxc-project/tsrs) has no Effect support yet ([#834](https://github.com/oxc-project/tsrs/issues/834)), so the `prepare` script replaces its binary, and Oxlint's, with the patched builds from `@effect/tsgo`. Oxlint reports the Effect diagnostics, so `diagnostics` is off in `tsconfig.base.json`: with it on, they would show twice. Oxlint's type-aware rules run on tsrs, so `oxlint-tsgolint` isn't needed.
 - **Vitest, not `bun test`.** `@effect/vitest` needs it. `packages/web/vitest.config.ts` is separate from the Vite config to keep the app's plugins and the DevTools server out of test runs.
-- **`reference-repos/` is committed**, so each tool has its own setting to skip it. ripgrep doesn't: add `-g '!reference-repos'`. `reference-repos/` also has Oxlint and Oxfmt configs that would replace ours, which is why the scripts pass `--disable-nested-config`.
+- **`reference-repos/` is a plain clone that git ignores**, as in Effect's own `scripts/worktree-setup.sh`. Oxlint, Oxfmt and ripgrep skip what git ignores. To search the source, name the folder: `rg <text> reference-repos/effect`.
 - **`CLAUDE.md` loads `AGENTS.md`.** Claude Code stops finding `AGENTS.md` files by itself once a `CLAUDE.md` exists.
 - **Dependencies nothing here imports.** `@types/bun` types the Bun and Node.js globals and modules, such as `Bun`, `process` and `node:fs`. Only `packages/infra`, `e2e` and `tasks` list it, so using `Bun` in domain, server or UI code is a type error. The rest are peers of a package listed beside them. Keep them, even though the checks pass without one.
   - `alchemy` in `packages/server`: `@alchemy.run/cloudflare` is built on it.
@@ -46,7 +46,7 @@ The editor needs two servers from this repo: tsrs (`node_modules/.bin/tsrs --lsp
 - Neovim 0.11+: `.nvim.lua` registers the `tsrs` and `oxlint` servers for this repo and keeps `tsc`, `tsgo`, `ts_ls`, `tsserver`, and `vtsls` off its buffers. Neovim runs it when your init sets `vim.o.exrc = true`; accept the `:trust` prompt the first time. LazyVim gets the same setup from `.lazy.lua`, which lazy.nvim loads without `exrc` and which disables those servers in nvim-lspconfig's `opts.servers`. Start Neovim inside the repo, since both files resolve the repo from the working directory or their own path.
 - VS Code: install the recommended extensions and accept the workspace TypeScript version when asked. `.vscode/settings.json` points it at the workspace tsrs, formats with Oxfmt on save, and keeps `reference-repos/` out of search, file watching, and auto-import. On Windows, see the [tsrs editor setup](https://github.com/oxc-project/tsrs/blob/main/docs/LSP.md#editor-setup).
 
-`reference-repos/` has its own Oxlint and Oxfmt configs. The package scripts ignore them with `--disable-nested-config`, and `.vscode/settings.json` does the same for VS Code. If you use the Oxc extension in another editor, turn off nested configs there too.
+`reference-repos/` has its own Oxlint and Oxfmt configs. The editor settings here turn off nested configs, so those don't apply when you open a file in there. If you use the Oxc extension in another editor, do the same.
 
 ### Claude Code
 
@@ -63,8 +63,8 @@ The Effect UI DevTools MCP server (`effect-ui` in `.mcp.json`) runs with `mise r
 
 ## Upgrading
 
-- `mise run update` moves every dependency and override to its latest version and commits, copies the matching source into `reference-repos/`, then runs the checks. The commits stay local, and are there even if the checks fail, so fix what broke before you push.
-- To choose a version yourself, change it in `workspaces.catalog` in `package.json`, or in `overrides` for a package that has its version there. Run `bun install`, commit, then run `mise run sync-repos`.
+- `mise run update` moves every dependency in the catalog to its latest version, clones the matching source into `reference-repos/`, then runs the checks. It doesn't commit, so read the diff first. It leaves `overrides` alone.
+- To choose a version yourself, change it in `workspaces.catalog` in `package.json`, or in `overrides` for a package that has its version there. Run `bun install`, then `mise run sync-repos`.
 - Move `tsrs`, `oxlint` and `@effect/tsgo` together: each `@effect/tsgo` release supports specific versions of both. `bun install` must print `Patched`, or `skipped because its hash matches the replacement`, for both tsrs and oxlint. `--skip-missing` lets an unsupported version install anyway; lint then fails with "Unknown plugin". Then restart your editor's language server.
 - The `workerd` override is newer than the build Alchemy pins. Check whether it is still needed. `mise run check` starts no Worker, so try it under `mise run dev`.
 - After a Playwright upgrade, run `mise run test:e2e:install`.
@@ -72,7 +72,7 @@ The Effect UI DevTools MCP server (`effect-ui` in `.mcp.json`) runs with `mise r
 
 ## AI and durable workflows
 
-No AI or durable-workflow packages are installed. When the product needs them, add `@earendil-works/pi-ai`, `@earendil-works/pi-durable`, or `agents` to the catalog and to `packages/server`. `agents` also needs its MCP peers there (`@modelcontextprotocol/client`, `@modelcontextprotocol/server`, and `@modelcontextprotocol/sdk`). `tasks/src/dependencies.test.ts` already keeps `agents` inside `packages/server/` and `packages/infra/`.
+No AI or durable-workflow packages are installed. When the product needs them, add `@earendil-works/pi-ai`, `@earendil-works/pi-durable`, or `agents` to the catalog and to `packages/server`. `agents` also needs its MCP peers there (`@modelcontextprotocol/client`, `@modelcontextprotocol/server`, and `@modelcontextprotocol/sdk`). Lint already refuses `agents` in domain, web and e2e.
 
 Define the AI or conversation capability in its owning domain and implement it with Workers AI or pi in `packages/server/src/`. Wrap Promise calls in `Effect.tryPromise`, decode model output with Schema, and make prompting, persistence, and retry policies explicit.
 

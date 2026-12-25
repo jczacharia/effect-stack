@@ -7,7 +7,7 @@ case $file in
   *) exit 0 ;;
 esac
 cd "$CLAUDE_PROJECT_DIR" || exit 1
-found=$(node_modules/.bin/oxlint --disable-nested-config --deny-warnings --type-check \
+found=$(node_modules/.bin/oxlint --deny-warnings --type-check \
   --no-error-on-unmatched-pattern "$file" 2>&1) && exit 0
 echo "$found" >&2
 exit 2

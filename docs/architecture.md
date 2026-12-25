@@ -13,16 +13,15 @@ Organize code around domains and lifetimes. Effect is how you express those boun
 | `e2e`             | Browser tests of the built UI                                 |
 | `tasks`           | Repo commands, lint rules and repo checks                     |
 
-`allowedAppDependencies` in `tasks/src/dependencies.test.ts` says which may depend on which.
+`packages/domain` depends on no other package here. `web` and `e2e` never import `server` or `infra`; lint checks that.
 
 ### When to add a package
 
-Add one only for code that runs somewhere the others don't, or needs its own set of dependencies. A new domain is a folder in `packages/domain/src/`, not a package. Alchemy, Cloudflare and `agents` packages stay in `packages/server` and `packages/infra`, unless you change `platformUsers` in `tasks/src/dependencies.test.ts`.
+Add one only for code that runs somewhere the others don't, or needs its own set of dependencies. A new domain is a folder in `packages/domain/src/`, not a package. Alchemy, Cloudflare and `agents` packages stay in `packages/server` and `packages/infra`; `platform` in `oxlint.config.ts` refuses them elsewhere.
 
 A new package in `packages/` needs:
 
 - A `package.json` with the name `@app/<folder>`.
-- An entry in `allowedAppDependencies`.
 - A `tsconfig.json` that extends `../../tsconfig.base.json` and sets its own `lib`, `types` and `include`.
 
 Then run `bun install` and keep the change to `bun.lock`: CI installs with a frozen lockfile.
@@ -31,7 +30,6 @@ To import it from another package:
 
 - Give it `"exports": { "./*": "./src/*.ts" }`.
 - List `"@app/<folder>": "workspace:*"` in the importer's `package.json`.
-- Add its name to the importer's entry in `allowedAppDependencies`.
 - Run `bun install` again.
 
 ## Group code by domain
@@ -56,7 +54,7 @@ UI entry ──→ root ──→ pages ──→ shared components, queries, do
 
 SDK bindings, database adapters, deployment declarations, native entry points, and runtime glue go in `packages/server/` and `packages/infra/`. Service contracts and business rules stay in their domains.
 
-Platform code imports domains, never the reverse. Domain code doesn't touch platform modules, deployment libraries, or platform globals. The compiler refuses a package that is neither in the importer's `package.json` nor one of the root's tools. `tasks/src/dependencies.test.ts` keeps platform packages out of the other packages' lists. In domain, web and e2e, lint refuses import statements with a relative path into `packages/server/` or `packages/infra/`.
+Platform code imports domains, never the reverse. Domain code doesn't touch platform modules, deployment libraries, or platform globals. The compiler refuses a package that is neither in the importer's `package.json` nor one of the root's tools. In domain, web and e2e, lint refuses imports of platform packages, and of anything in `packages/server/` or `packages/infra/`.
 
 Only move code into `packages/server/` or `packages/infra/` if it actually depends on the platform. Portable logic that the platform happens to call stays in the domain. Skip wrappers that just rename SDK methods.
 

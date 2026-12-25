@@ -94,7 +94,6 @@
     "tasks": {
       "name": "@app/tasks",
       "dependencies": {
-        "@effect/platform-bun": "catalog:",
         "@oxlint/plugins": "catalog:",
         "effect": "catalog:",
       },

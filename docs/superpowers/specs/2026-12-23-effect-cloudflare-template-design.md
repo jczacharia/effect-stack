@@ -232,14 +232,11 @@ The API reports which methods are enabled, never the allowlist.
 ## Repo tooling
 
 - mise pins Bun and Node and runs simple tasks: `check`, `test`, `build`, `dev`, `deploy`.
-- `tasks/src/main.ts` is an `effect/cli` program for work with logic:
-  - `sync-repos [name...]`: port of jrepo's `apps/vendor`. Uses `git subtree --squash` and the release tag of the version in the root catalog, not the latest version.
-  - `update`: moves every dependency to its latest version and commits. `mise run update` then runs `sync-repos` and `check`.
+- `sync-repos` is a mise task. It clones the release tags of the catalog's `effect` and `alchemy` versions into `reference-repos/`, which git ignores, as Effect's `scripts/worktree-setup.sh` does. An earlier version committed the source with `git subtree`: 30,000 files, and it broke in repos made from the template.
+- `update` is a mise task: `bun update --latest`, `sync-repos`, then `check`. It doesn't commit.
+- Still to write, as `effect/cli` commands in `tasks/`:
   - `setup`: renames the project, then runs `sync-repos`.
   - `send-webhook`: signs and posts a sample webhook to the local app.
-- Vendored: `effect` and `alchemy`. Add others in one typed list.
-- The template ships without `reference-repos/`. GitHub creates repos from templates with fresh history, and a test showed `git subtree pull` then fails with "was never added".
-- `reference-repos/` is tracked, so remove it from `.gitignore` and `.ignore`. Exclude it explicitly from Oxlint, Oxfmt, TypeScript, Vitest and Vite, and from VS Code search, watching and auto-imports.
 - `AGENTS.md` gets the vendored repositories section from the Effect blog post. Replace cafe-stack's `effect-solutions` and `effect-ui:source` instructions with `reference-repos/`.
 
 ## Testing
