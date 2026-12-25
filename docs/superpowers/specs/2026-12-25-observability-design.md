@@ -31,7 +31,7 @@ Without these, a crash inside Better Auth would log a sentence such as "Failed t
 
 - **Leave Better Auth's `level` option unset.** It then logs warnings and errors. Setting it also makes Better Auth log every refusal a second time.
 - **The message may be an `Error`, or empty.** Its types say it is text, but `getSession` passes an error. Log `Better Auth failed` instead.
-- **Some messages contain a value,** such as `Invalid origin: https://…`. We keep Better Auth's text as it is.
+- **Some messages contain a value,** such as `Invalid origin: https://…`, or `Invalid callbackURL: …` with the whole address the caller sent. For some database errors, such as a missing table, the message is the error's own text. We keep Better Auth's text as it is.
 
 ## Not in this work
 

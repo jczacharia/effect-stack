@@ -19,14 +19,6 @@ Checked against Effect 4.2.2 and Alchemy 2.0.0-beta.88. Each rule names its sour
 7. Choose loggers and exporters where the program starts, never inside a feature.
 8. Test the logs and spans that people will rely on.
 
-## Known gaps
-
-Parts of the app do not follow this guide yet. Until a row is fixed, don't assume the behavior on the right. Delete the row when you fix it.
-
-| Today                                    | What it should do                              |
-| ---------------------------------------- | ---------------------------------------------- |
-| Browser errors go through `console.log`. | Use the console method that matches the level. |
-
 ## Choose what to record
 
 | You want to know                                        | Use                                       |
@@ -88,7 +80,7 @@ A crash that nobody handles reaches the edge of the Worker. What happens next de
 | HTTP  | Alchemy logs `HTTP handler failed` | Only your reporter runs                       |
 | RPC   | Nothing is logged                  | Your reporter runs, for expected refusals too |
 
-So a reporter must log each crash itself, and must skip expected refusals. Skip them before `ErrorReporter.make` sees the cause: it marks each error object, and would drop one that was refused first and crashed later. On an HTTP route, a typed error that nobody handles is a crash too, unless Effect answers it as a client error, such as a 404. `[effect]` See [Set up each program once](#set-up-each-program-once).
+So a reporter must log each crash itself, and must skip expected refusals. Skip them before `ErrorReporter.make` sees the cause: it marks each error object, and would drop one that was refused first and crashed later. For the same reason, make a new error each time: one shared error object is logged only once. On an HTTP route, a typed error that nobody handles is a crash too, unless Effect answers it as a client error, such as a 404. `[effect]` See [Set up each program once](#set-up-each-program-once).
 
 RPC sends a crash's message to the caller. Cloudflare's trace view shows the message of a failed span. Never put private data in an error message. `[tested]` `[alchemy]`
 
@@ -144,10 +136,10 @@ Then make mistakes harder:
 
 - **Declare secret fields as `Schema.Redacted(...)`** and unwrap them only where you use them. A logger prints `<redacted>`. `[tested]`
 - **Don't put secrets in a URL.** Effect's request span records the full address. By default it hides only a few cloud-signature parameters. `[tested]`
-- **List any secret parameter you can't avoid** in `UrlParams.CurrentRedactedNames`, such as `code` in a Google sign-in. Your list replaces the default list. `[tested]`
+- **List any secret parameter you can't avoid** in `UrlParams.CurrentRedactedNames`, such as `code` in a Google sign-in. Your list replaces the default list, and covers only query parameters, not the path. `[tested]`
 - **Remember Cloudflare's own request log.** It also records the address, and Effect's list does not change it. Cloudflare has a `redactQueryString` setting, but Alchemy has no option for it yet. `[cloudflare]` `[alchemy]`
 - **Don't turn on header capture** (`TracerHeaderFilter`) without a reason. It is off by default. `[effect]`
-- **Treat a library's log details as private.** Better Auth can pass database query values to its logger. `authLogger.ts` keeps the message and drops the details, except an error's name and where it happened.
+- **Treat a library's log details as private.** Better Auth can pass database query values to its logger. `authLogger.ts` keeps the message and drops the details, except an error's name and where it happened. For some database errors, Better Auth uses the error's own text as the message, so that text is kept.
 
 The automatic request span also records the visitor's IP address and browser. That is personal data, so remember it when you choose how long to keep traces. `[tested]`
 
@@ -298,9 +290,9 @@ Don't test the wording of debug logs, or the spans Effect and Alchemy create.
 Unit tests can't show what a Worker prints. After you change the setup:
 
 1. Run `mise run dev` and make one request that works and one that fails.
-2. Open the newest file in `.alchemy/log`. Lines with `"kind":"output"` come from a Worker. `console.warn` and `console.error` have `"stream":"stderr"`; `console.log` has `"stream":"stdout"`.
+2. Open the newest file in `.alchemy/log`. Our logs have `"kind":"log"`, the Worker's name in `attributes.fqn`, and their level in `level`. A line with `"kind":"output"` was written straight to the console, not through Effect.
 
-This shows which console method ran. Only a deployed Worker shows the level in Cloudflare.
+This shows the level in local development. Only a deployed Worker shows the level in Cloudflare.
 
 ## Before you finish
 
