@@ -11,7 +11,7 @@
 | 1    | Command, event, record | `RequestReport`, `ReportRequested`, `ReportRequest`, the `Reports` model. Built                                                                                                                      |
 | 2    | Who is asking          | `Actor`: `User` with a role, `Agent` acting for a user and without a role, `System`. `CurrentActor`, and the `Session` declaration that provides it. A report records its owner and who asked. Built |
 | 3    | What they may do       | `Permissions.ts`: `isAllowed`, one pure function with every rule, tested as a table of each actor against each action. Commands call `authorize`, which refuses with a reason. Built                 |
-| 4    | A background job       | `Ready` and `Failed`, which only `system` may record; `ReportVendor` and the policy that starts the job                                                                                              |
+| 4    | A background job       | `ReportVendor` with one call, `start`; the `ReportStart` policy; `RecordReportResult`, which only the system may send. `Ready` and `Failed`. Built                                                   |
 | 5    | What they may see      | `ReportStatus`, live, for its owner and admins, checked again on every update                                                                                                                        |
 | 6    | The public Api         | What clients may call; tests that every entry declares `Session` and that no system command is in it                                                                                                 |
 

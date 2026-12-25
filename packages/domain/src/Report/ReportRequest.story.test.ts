@@ -5,11 +5,20 @@ import { ApiKeyId } from "../Identity/ApiKey.id.ts";
 import { CurrentActor } from "../Identity/CurrentActor.context.ts";
 import { Forbidden } from "../Identity/Forbidden.rejection.ts";
 import { UserId } from "../Identity/User.id.ts";
-import { Reports } from "../Reports.model.ts";
+import { Reports, ReportsHandlers } from "../Reports.model.ts";
+import {
+  NotRequested,
+  RecordReportResult,
+  ReportFailed,
+  ReportReady,
+  ReportResult,
+} from "./RecordReportResult.command.ts";
 import { ReportRequest } from "./ReportRequest.aggregate.ts";
+import { ReportVendor, VendorRefused } from "./ReportVendor.external.ts";
 import { AlreadyRequested, ReportRequested, RequestReport } from "./RequestReport.command.ts";
 
-const story = Story.make(Reports);
+// The story plays the vendor: it sees each call and answers it.
+const story = Story.make(Reports, { layer: ReportsHandlers, stub: [ReportVendor] });
 const report = ReportRequest.ref("r-1");
 
 const ada = UserId.make("ada");
@@ -21,6 +30,13 @@ const asSystem = Actor.cases.System.make({});
 const forbidden = new Forbidden({
   reason: "Only a person, or an agent acting for one, can request a report.",
 });
+const ready = ReportResult.cases.Ready.make({});
+const failed = ReportResult.cases.Failed.make({ reason: "no accounts" });
+/** The vendor is asked to start, and agrees. */
+const vendorStarts = [
+  Story.call(ReportVendor.start, { reportId: report.id, days: 90 }),
+  Story.succeed(ReportVendor.start, {}),
+] as const;
 const requested = new ReportRequested({ days: 90, ownerId: ada, requestedBy: asAda });
 
 it.effect("a user owns the report they request", () =>
@@ -28,6 +44,7 @@ it.effect("a user owns the report they request", () =>
     Story.provide(CurrentActor, asAda),
     Story.when(new RequestReport({ reportId: report.id, days: 90 })),
     Story.then(report, requested),
+    ...vendorStarts,
     Story.state(report, { _tag: "Requested", days: 90, ownerId: ada }),
   ),
 );
@@ -37,6 +54,7 @@ it.effect("an agent's report belongs to its user, and records which key asked", 
     Story.provide(CurrentActor, asAgent),
     Story.when(new RequestReport({ reportId: report.id, days: 90 })),
     Story.then(report, new ReportRequested({ days: 90, ownerId: ada, requestedBy: asAgent })),
+    ...vendorStarts,
     Story.state(report, { ownerId: ada }),
   ),
 );
@@ -67,5 +85,56 @@ it.effect("permission is checked before anything else", () =>
     Story.provide(CurrentActor, asSystem),
     Story.when(new RequestReport({ reportId: report.id, days: 30 })),
     Story.rejected(forbidden),
+  ),
+);
+
+it.effect("a report fails when the vendor refuses to start it", () =>
+  story(
+    Story.provide(CurrentActor, asAda),
+    Story.when(new RequestReport({ reportId: report.id, days: 90 })),
+    Story.call(ReportVendor.start, { reportId: report.id }),
+    Story.fail(ReportVendor.start, new VendorRefused({ reason: "too many days" })),
+    Story.then(report, requested, new ReportFailed({ reason: "too many days" })),
+    Story.state(report, { _tag: "Failed", reason: "too many days", ownerId: ada }),
+  ),
+);
+
+it.effect("the system records that a report is ready", () =>
+  story(
+    Story.given(report, requested),
+    Story.provide(CurrentActor, asSystem),
+    Story.when(new RecordReportResult({ reportId: report.id, result: ready })),
+    Story.then(report, new ReportReady({})),
+    Story.state(report, { _tag: "Ready", ownerId: ada }),
+  ),
+);
+
+it.effect("the owner can't record a result", () =>
+  story(
+    Story.given(report, requested),
+    Story.provide(CurrentActor, asAda),
+    Story.when(new RecordReportResult({ reportId: report.id, result: ready })),
+    Story.rejected(new Forbidden({ reason: "Only the system can record a report's result." })),
+    Story.then(report),
+  ),
+);
+
+// Vendors send the same webhook more than once.
+it.effect("the first result stands, and later ones change nothing", () =>
+  story(
+    Story.given(report, requested, new ReportReady({})),
+    Story.provide(CurrentActor, asSystem),
+    Story.when(new RecordReportResult({ reportId: report.id, result: ready })),
+    Story.when(new RecordReportResult({ reportId: report.id, result: failed })),
+    Story.then(report),
+    Story.state(report, { _tag: "Ready" }),
+  ),
+);
+
+it.effect("a result for a report nobody requested is refused", () =>
+  story(
+    Story.provide(CurrentActor, asSystem),
+    Story.when(new RecordReportResult({ reportId: report.id, result: ready })),
+    Story.rejected(new NotRequested()),
   ),
 );

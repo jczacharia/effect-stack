@@ -89,8 +89,8 @@ tasks/              repo commands, our lint rules
 Decided 2026-12-25: the sample stays thin. It exists to show permissions on a record, a background job and a Durable Object. Identity and permissions get the depth.
 
 - Aggregate `ReportRequest`: `Requested -> Ready | Failed`.
-- Commands: `RequestReport`, `RecordReportReady`, `RecordReportFailed`.
-- External system `ReportVendor` with one call, `start`, and a fake adapter. One policy calls it on request.
+- Commands: `RequestReport`, and `RecordReportResult` with `Ready` or `Failed`.
+- External system `ReportVendor` with one call, `start`, and a fake adapter. One policy calls it on request, and passes our report id, which the fake sends back in its webhook. A real vendor with its own ids needs a lookup from its id to ours.
 - View `ReportStatus`: live status for one request, for its owner and admins.
 
 Left out, for a project to add when it needs them: expiry, storing documents in R2, a list across records in D1, invariants checked by `Verify`, and vendor tokens as sealed values. Where another section mentions one of these, this decision wins.
@@ -99,11 +99,11 @@ Left out, for a project to add when it needs them: expiry, storing documents in 
 
 1. Read the raw body with a size limit, before parsing.
 2. Verify through a `WebhookVerifier` service. The included implementation checks an ES256 JWT: algorithm, key by `kid`, age of at most 5 minutes, and SHA-256 of the exact body with a constant-time comparison. This is the scheme Plaid documents.
-3. Decode with Schema and find the request by the vendor's report id.
-4. Send a command as a `system` actor, with a command id built from the vendor report id and the outcome, so duplicates record once.
+3. Decode with Schema. The sample webhook carries our report id.
+4. Send a command as a `system` actor, with a command id built from the report id and the outcome, so duplicates record once.
 5. Return success only after the command commits.
 
-Keep `RecordReport*` out of the public Api, and have `decide` refuse them from any actor but `system`. Everything in the public Api can be called at `/api`, whatever MCP exposes.
+Keep `RecordReportResult` out of the public Api, and have `decide` refuse it from any actor but `system`. Everything in the public Api can be called at `/api`, whatever MCP exposes.
 
 Webhook senders are not users and never hold a Better Auth session or key.
 
