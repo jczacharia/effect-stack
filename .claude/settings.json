@@ -20,6 +20,8 @@
     ],
     "ask": [
       "Bash(mise run deploy*)",
+      "Bash(mise r deploy*)",
+      "Bash(mise deploy*)",
       "Bash(bun run deploy*)",
       "Bash(*alchemy deploy*)",
       "Bash(*alchemy destroy*)",

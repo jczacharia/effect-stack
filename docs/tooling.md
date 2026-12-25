@@ -13,8 +13,8 @@
 | `tasks/lint.ts`                 | Our own lint rules, written in Effect. The message says what to write instead          |
 | `src/platform/boundary.test.ts` | Which folder may import what. The lint boundaries mirror it, so change both            |
 | `tasks/dependencies.test.ts`    | Exact pins, matching versions, documented patches, `repos/` in step with the pins      |
-| `tasks/docs.test.ts`            | Every file named in these documents exists                                             |
-| `tasks/gates.test.ts`           | Every rule still fires, checked against `tasks/fixtures/violations.ts`                 |
+| `tasks/docs.test.ts`            | Every link, and every path such as `src/api.ts`, exists                                |
+| `tasks/gates.test.ts`           | Every rule we turn on still fires, checked against `tasks/fixtures/violations.ts`      |
 
 To add a rule, add a line that breaks it to the fixture, see `tasks/gates.test.ts` fail, then turn the rule on. Write it down in `AGENTS.md` only if no tool can check it and agents get it wrong without being told.
 
@@ -25,7 +25,7 @@ To add a rule, add a line that breaks it to the fixture, see `tasks/gates.test.t
 - **Unstable Effect modules are allowed per file** in `tsconfig.json`. Add a narrow override when you use another. An override replaces the list above it, so repeat what still applies.
 - **`repos/` is committed**, so each tool has its own setting to skip it. ripgrep doesn't: add `-g '!repos'`. `repos/` also has Oxlint and Oxfmt configs that would replace ours, which is why the scripts pass `--disable-nested-config`.
 - **`CLAUDE.md` loads `AGENTS.md`.** Claude Code stops finding `AGENTS.md` files by itself once a `CLAUDE.md` exists.
-- **Dependencies nothing imports:** `@effect/platform-node` is a peer of `@effect/ui-devtools`, `@effect/platform-bun` is loaded by the Alchemy CLI, and `@types/bun` types `fetch` in tests.
+- **A dependency nothing imports:** `@types/bun` types `fetch` in tests.
 
 ## Editors
 

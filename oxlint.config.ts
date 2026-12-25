@@ -44,6 +44,7 @@ export default defineConfig({
         message: "Decode with Schema.fromJsonString(Shape), which checks the shape too.",
       },
     ],
+    "vitest/expect-expect": "error",
     "vitest/no-conditional-in-test": "error",
     // Doesn't know it.effect, so it reports every assertion inside one.
     "vitest/no-standalone-expect": "off",

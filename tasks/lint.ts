@@ -45,30 +45,42 @@ const noOrDie = Rule.banMember("Effect", "orDie", {
 });
 
 // Reads whose type parameter is the caller's claim: Durable Object, SQL, D1 and KV storage.
-const storageReads = ["get", "list", "exec", "all", "first", "raw"];
+const storageReads = ["get", "list", "exec", "all", "first", "raw", "run"];
+
+const checkClaimedType = Effect.fnUntraced(function* (
+  node: ESTree.CallExpression | ESTree.TaggedTemplateExpression,
+) {
+  const claimed = Option.fromNullishOr(node.typeArguments).pipe(
+    Option.flatMap(({ params }) => Array.head(params)),
+    Option.filter(({ type }) => !Equal.equals(type, "TSUnknownKeyword")),
+  );
+  if (Option.isSome(claimed)) {
+    yield* report(
+      node,
+      "Nothing checks this type, and older code may have written the data. Read it as unknown and decode it with Schema.decodeUnknownEffect(Shape), mapping a failure to a Schema.TaggedError.",
+    );
+  }
+});
 
 const noAssertedRead = Rule.define({
   name: "no-asserted-read",
   meta: meta("Decode stored data instead of naming its type"),
   create: function* () {
-    return Visitor.on(
-      "CallExpression",
-      Effect.fnUntraced(function* (node) {
-        const isRead = AST.narrow(node.callee, "MemberExpression").pipe(
-          Option.flatMap((callee) => AST.narrow(callee.property, "Identifier")),
-          Option.exists(({ name }) => Array.contains(storageReads, name)),
-        );
-        const claimed = Option.fromNullishOr(node.typeArguments).pipe(
-          Option.flatMap(({ params }) => Array.head(params)),
-          Option.filter(({ type }) => !Equal.equals(type, "TSUnknownKeyword")),
-        );
-        if (isRead && Option.isSome(claimed)) {
-          yield* report(
-            node,
-            "Nothing checks this type, and older code may have written the data. Read it as unknown and decode it with Schema.decodeUnknownEffect(Shape), mapping a failure to a Schema.TaggedError.",
+    return Visitor.merge(
+      Visitor.on(
+        "CallExpression",
+        Effect.fnUntraced(function* (node) {
+          const isRead = AST.narrow(node.callee, "MemberExpression").pipe(
+            Option.flatMap((callee) => AST.narrow(callee.property, "Identifier")),
+            Option.exists(({ name }) => Array.contains(storageReads, name)),
           );
-        }
-      }),
+          if (isRead) {
+            yield* checkClaimedType(node);
+          }
+        }),
+      ),
+      // sql<Row>`SELECT ...`
+      Visitor.on("TaggedTemplateExpression", checkClaimedType),
     );
   },
 });
@@ -113,6 +125,15 @@ const onlyReturn = (body: ESTree.Node) =>
 // Where a function gets a name. Callbacks, such as the one given to it.effect, have none.
 const named = ["VariableDeclarator", "Property", "PropertyDefinition", "MethodDefinition"];
 
+// { onNone: () => ... } in Option.match(x, { ... }): a handler, not an operation with a name.
+const isMatchHandler = (node: ESTree.Node) =>
+  Option.fromNullishOr(node.parent?.parent?.parent).pipe(
+    Option.flatMap(AST.narrow("CallExpression")),
+    Option.flatMap(({ callee }) => AST.narrow(callee, "MemberExpression")),
+    Option.flatMap(({ property }) => AST.narrow(property, "Identifier")),
+    Option.exists(({ name }) => name.startsWith("match")),
+  );
+
 const checkFunction = Effect.fnUntraced(function* (
   node: ESTree.Function | ESTree.ArrowFunctionExpression,
 ) {
@@ -121,7 +142,7 @@ const checkFunction = Effect.fnUntraced(function* (
   const returnsGen = Option.fromNullOr(node.body).pipe(
     Option.exists((body) => isGen(body) || Option.exists(onlyReturn(body), isGen)),
   );
-  if (isNamed && returnsGen) {
+  if (isNamed && returnsGen && !isMatchHandler(node)) {
     yield* report(
       node,
       'Write this as Effect.fn("Module.operation")(function* (...) { ... }): it adds a span and better stack traces. Use Effect.fnUntraced for a small internal helper. Pass what you would .pipe as later arguments.',
@@ -168,8 +189,9 @@ const effectFnSpanName = Rule.define({
   },
 });
 
+// A color derived from a token, such as oklch(from_var(--primary)...), follows the theme.
 const rawColor =
-  /(?:^|[\s:])(?:bg|text|border|ring|fill|stroke|outline|decoration|from|via|to|accent|caret|divide|shadow)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}|white|black|\[#)/;
+  /(?:^|[\s:!])(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|placeholder|fill|stroke|outline|decoration|from|via|to|accent|caret|divide|shadow)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|mauve|mist|olive|taupe)-\d{2,3}|white|black|\[(?:#|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\((?!from_var)))/;
 
 const checkColor = Effect.fnUntraced(function* (node: ESTree.Node, text: string) {
   if (rawColor.test(text)) {

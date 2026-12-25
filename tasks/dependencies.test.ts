@@ -86,11 +86,11 @@ layer(NodeServices.layer)("dependencies", (it) => {
       const outdated = yield* Effect.forEach(
         repos,
         Effect.fnUntraced(function* (repo) {
-          const file = `repos/${repo.name}/packages/${repo.package}/package.json`;
-          const exists = yield* fs.exists(file);
+          const exists = yield* fs.exists(`repos/${repo.name}`);
           if (!exists) {
             return [];
           }
+          const file = `repos/${repo.name}/packages/${repo.package}/package.json`;
           const vendoredText = yield* fs.readFileString(file);
           const { version } = yield* Schema.decodeEffect(Vendored)(vendoredText);
           const pin = yield* readPin(text, repo.package);

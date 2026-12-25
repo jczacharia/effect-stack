@@ -10,7 +10,7 @@ export default class Api extends Cloudflare.Worker<Api>()(
   {
     main: import.meta.url,
     compatibility,
-    // Leave `traces` out: setting it would override what Cloudflare.Telemetry adds below.
+    // Cloudflare.Telemetry below adds `traces`. A different value here would fail the deploy.
     observability: { enabled: true, logs },
   },
   Effect.gen(function* () {

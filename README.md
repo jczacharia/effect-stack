@@ -24,7 +24,8 @@ src/
   api.ts / api.test.ts           routes, RPC request bounds, HTTP tests
   platform/
     boundary.test.ts             keeps platform imports out of domain code
-    cloudflare/{stack,api,edge}.ts  resources, API Worker, forwarding edge
+    cloudflare/{stack,api,edge,worker}.ts  resources, API Worker, forwarding
+                                 edge, settings every Worker shares
   ui/
     entry.ts                     mounts the app, provides the RPC client
     api.ts / api.test.ts         typed RPC client and Command tests
@@ -56,7 +57,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run 
 2. Decide on the product's domain names, who owns which data, how users authenticate, and whether you need D1, Durable Objects, or AI.
 3. Rename things: `name` in `package.json`, the `project-starter` stack name in `src/platform/cloudflare/stack.ts`, the app name in `src/platform/cloudflare/api.ts`, and the page title, description, theme colors, and content in `index.html` and `src/ui/`, plus `public/favicon.svg`. Resource names stick once deployed, so settle them before the first deploy.
 4. Run `mise trust && mise install`. It installs Bun, Node.js for Vitest, and the locked dependencies. Read the [tooling guide](docs/tooling.md) before upgrading dependencies.
-5. Commit, then run `mise run sync-repos`. It copies the source of the pinned Effect and Alchemy versions into `repos/`, for you and your agents to read, and makes its own commits.
+5. `repos/` already holds the source of the pinned Effect and Alchemy versions, for you and your agents to read. The template copy leaves out the git history that updating it needs, so before your first `mise run sync-repos`, delete `repos/` and commit. The command adds both again and makes its own commits.
 6. Replace the sample service and counter with your first real feature. Keep Cloudflare code in `src/platform/cloudflare/` and runtime boot in `src/ui/entry.ts`.
 7. Add your product's invariants to `AGENTS.md`, rewrite this README, and run the [checks](docs/guardrails.md).
 
@@ -88,7 +89,7 @@ Under a base path, UI code must build URLs from `import.meta.env.BASE_URL`, not 
 
 Both Workers persist invocation logs and traces with a sampling rate of `1`, so every request is recorded. The API also provides `Cloudflare.Telemetry({ headSamplingRate: 1, persist: true })`, which exports the `Api.request` span and any `Effect.withSpan` or `Effect.fn` spans to Cloudflare.
 
-After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Lower the sampling rates in `stack.ts` and `api.ts` once traffic grows. The [Cloudflare guide](docs/cloudflare.md) has the details.
+After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Lower the sampling rates in `worker.ts`, `stack.ts`, and `api.ts` once traffic grows. The [Cloudflare guide](docs/cloudflare.md) has the details.
 
 ## Docs
 

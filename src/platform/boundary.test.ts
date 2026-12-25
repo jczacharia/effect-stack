@@ -107,7 +107,9 @@ it("every Worker takes its compatibility and logs from worker.ts", async () => {
   for await (const { path, source } of sources(
     (path) => path.startsWith("platform/") && !/\/(worker|boundary\.test)\.ts$/.test(path),
   )) {
-    if (/\b(compatibility|logs): \{/.test(source)) own.push(path);
+    const declaresWorker = /\bCloudflare\.(Worker<|Website\.\w+\()/.test(source);
+    const usesShared = /^\s+compatibility,$/m.test(source) && /\blogs\b(,| \})/.test(source);
+    if (declaresWorker && !(usesShared && source.includes('from "./worker.ts"'))) own.push(path);
   }
   expect(own).toEqual([]);
 });

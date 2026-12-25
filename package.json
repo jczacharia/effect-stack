@@ -7,7 +7,7 @@
     "deploy": "alchemy deploy",
     "build": "vite build",
     "typecheck": "tsrs --noEmit",
-    "lint": "oxlint --disable-nested-config .",
+    "lint": "oxlint --disable-nested-config --deny-warnings .",
     "format": "oxfmt --disable-nested-config .",
     "format:check": "oxfmt --disable-nested-config --check .",
     "test": "vitest run",
