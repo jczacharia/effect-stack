@@ -10,6 +10,12 @@ const platformPaths = {
     "Only packages/server and packages/infra may use the platform. Use a contract from packages/domain.",
 };
 
+// `@alchemy.run/domain` is for every package, but these parts of it host a model on a platform.
+const domainHosts = {
+  regex: "^@alchemy\\.run/domain/(?:AWS|Cloudflare|EffectCluster|GCP|Rivet)(?:/|$)",
+  message: "Host the model in packages/server. Everywhere else, import only the model itself.",
+};
+
 const vendored = {
   regex: "(?:^|/)reference-repos/",
   message: "reference-repos/ is reference only. Import from the installed package.",
@@ -142,7 +148,7 @@ export default defineConfig({
     {
       files: ["packages/{domain,web}/src/**/*.ts", "e2e/**/*.ts"],
       rules: {
-        "no-restricted-imports": ["error", { patterns: [vendored, platformPaths] }],
+        "no-restricted-imports": ["error", { patterns: [vendored, platformPaths, domainHosts] }],
       },
     },
   ],

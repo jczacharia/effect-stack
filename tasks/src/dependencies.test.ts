@@ -53,7 +53,8 @@ const allowedAppDependencies: Record<string, ReadonlyArray<string>> = {
 
 /** The only packages that may use Alchemy, Cloudflare or agents. A new package may not. */
 const platformUsers = ["packages/server", "packages/infra"];
-const platformPackage = /^(alchemy|agents|@alchemy\.run\/.+|@cloudflare\/.+)$/;
+// `@alchemy.run/domain` is the model library, which any package may use.
+const platformPackage = /^(alchemy|agents|@alchemy\.run\/(?!domain$).+|@cloudflare\/.+)$/;
 
 // Everything at the root can be imported from every package, so only tools belong there.
 const rootPackages = ["@effect/tsgo", "@enfect/oxlint", "oxfmt", "oxlint", "tsrs", "vitest"];

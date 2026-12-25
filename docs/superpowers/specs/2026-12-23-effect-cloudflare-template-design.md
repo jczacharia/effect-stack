@@ -54,8 +54,7 @@ Browser ── Website Worker (effect/ui assets, forwards /api, /mcp, /webhooks)
                  │
                  ▼
    Domain model on Durable Objects ── events, views, policies, schedules
-                 ├── D1: Better Auth tables, cross-record queries
-                 └── R2: large or sensitive vendor documents
+                 └── D1: Better Auth tables
 ```
 
 - Domain's RPC lives at exactly `/api`, and `api/*` does not match that. `runWorkerFirst` must list `<base>api`, `<base>api/*`, `<base>mcp` and `<base>webhooks/*`, or those requests get the UI.
@@ -87,14 +86,14 @@ tasks/              repo commands, our lint rules
 
 ## Sample: report requests
 
-Vendor-neutral, with the same lifecycle as an asset report.
+Decided 2026-12-25: the sample stays thin. It exists to show permissions on a record, a background job and a Durable Object. Identity and permissions get the depth.
 
-- Aggregate `ReportRequest`: `Requested -> Pending -> Ready | Failed | Expired`.
-- Commands: `RequestReport`, `RecordReportStarted`, `RecordReportReady`, `RecordReportFailed`, `ExpireReport`.
-- External system `ReportVendor`: `start` and `fetch`. The template ships a fake adapter only.
-- Policies: start the vendor job on request; fetch the document to R2 on ready; schedule `ExpireReport`.
-- View `ReportStatus`: live status for one request, watched by the UI.
-- Projection and query `ReportList`: stored in D1, filterable across requests.
+- Aggregate `ReportRequest`: `Requested -> Ready | Failed`.
+- Commands: `RequestReport`, `RecordReportReady`, `RecordReportFailed`.
+- External system `ReportVendor` with one call, `start`, and a fake adapter. One policy calls it on request.
+- View `ReportStatus`: live status for one request, for its owner and admins.
+
+Left out, for a project to add when it needs them: expiry, storing documents in R2, a list across records in D1, invariants checked by `Verify`, and vendor tokens as sealed values. Where another section mentions one of these, this decision wins.
 
 ## Webhooks
 
@@ -104,9 +103,19 @@ Vendor-neutral, with the same lifecycle as an asset report.
 4. Send a command as a `system` actor, with a command id built from the vendor report id and the outcome, so duplicates record once.
 5. Return success only after the command commits.
 
-Keep `RecordReport*` and `ExpireReport` out of the public Api, and have `decide` refuse them from any actor but `system`. Everything in the public Api can be called at `/api`, whatever MCP exposes.
+Keep `RecordReport*` out of the public Api, and have `decide` refuse them from any actor but `system`. Everything in the public Api can be called at `/api`, whatever MCP exposes.
 
 Webhook senders are not users and never hold a Better Auth session or key.
+
+### Simulate button
+
+Asked for on 2026-12-25, to show the whole path in the UI. A requested report has two buttons, "Simulate ready" and "Simulate failed".
+
+- The button asks the server, and the fake vendor there signs a webhook and sends it to `/webhooks/*`. It goes through every step above, and the page updates through the live view. It never records the result directly.
+- The signing key stays on the server. Each stage has its own, stored as a secret and never committed, or anyone could forge a webhook.
+- The call needs a session, and only the report's owner or an admin may make it.
+- `DEMO_WEBHOOKS_ENABLED` turns it on: `true` in `alchemy dev`, else `false`. When off, the server refuses the call and does not accept the fake vendor's key, and the UI shows no buttons.
+- Tests: off means refused; another member is refused; an altered body is refused; pressing twice records once.
 
 ## Identity
 
@@ -234,7 +243,7 @@ The API reports which methods are enabled, never the allowlist.
 
 | Level                        | Covers                                                                                                                                                                                                                                                        |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Domain stories               | Every transition, duplicate webhooks, late webhooks after expiry, vendor failure                                                                                                                                                                              |
+| Domain stories               | Who may do what, every transition, duplicate webhooks, vendor failure                                                                                                                                                                                         |
 | Vitest                       | Webhook verifier (bad signature, old, altered body, wrong algorithm), `AuthConfig` (each invalid combination), `isGoogleAccountAllowed` (company account, listed Gmail, unlisted Gmail, company address without `hd`, unverified email), auth middleware, CLI |
 | Effect UI Story, Scene, Play | UI logic and rendering                                                                                                                                                                                                                                        |
 | Playwright + axe             | Clean startup, sign-in, one report flow, accessibility                                                                                                                                                                                                        |
@@ -274,7 +283,7 @@ Still true: Domain is beta and its Effect UI adapter is marked experimental, so 
 3. Add the CLI, `sync-repos`, and agent and editor setup.
 4. Move the code into workspaces, without changing behavior.
 5. Add the Domain model with stories.
-6. Add hosting, D1, R2 and Better Auth.
+6. Add hosting, D1 and Better Auth.
 7. Add webhooks, the HTTP API and MCP.
 8. Build the UI and browser tests.
 9. Write docs, then try `setup` in a repo made from the template.
