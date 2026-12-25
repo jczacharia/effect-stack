@@ -18,6 +18,9 @@ const asAgent = Actor.cases.Agent.make({ userId: ada, keyId: ApiKeyId.make("key-
 const asBob = Actor.cases.User.make({ userId: UserId.make("bob"), role: "member" });
 const asSystem = Actor.cases.System.make({});
 
+const forbidden = new Forbidden({
+  reason: "Only a person, or an agent acting for one, can request a report.",
+});
 const requested = new ReportRequested({ days: 90, ownerId: ada, requestedBy: asAda });
 
 it.effect("a user owns the report they request", () =>
@@ -42,7 +45,7 @@ it.effect("the system can't request a report, because nobody would own it", () =
   story(
     Story.provide(CurrentActor, asSystem),
     Story.when(new RequestReport({ reportId: report.id, days: 90 })),
-    Story.rejected(new Forbidden()),
+    Story.rejected(forbidden),
     Story.then(report),
   ),
 );
@@ -63,6 +66,6 @@ it.effect("permission is checked before anything else", () =>
     Story.given(report, requested),
     Story.provide(CurrentActor, asSystem),
     Story.when(new RequestReport({ reportId: report.id, days: 30 })),
-    Story.rejected(new Forbidden()),
+    Story.rejected(forbidden),
   ),
 );

@@ -1,9 +1,7 @@
 import * as Domain from "@alchemy.run/domain";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { Actor } from "../Identity/Actor.ts";
-import { CurrentActor } from "../Identity/CurrentActor.context.ts";
-import { Forbidden } from "../Identity/Forbidden.rejection.ts";
+import { Action, authorize, personBehind } from "../Identity/Permissions.ts";
 import { UserId } from "../Identity/User.id.ts";
 import { ReportRequestId } from "./ReportRequest.id.ts";
 import {
@@ -32,12 +30,8 @@ export class ReportRequest extends Domain.Aggregate("ReportRequest", {
   // an answer for every state, so a new state can't be forgotten here.
   decide: {
     RequestReport: Effect.fn("ReportRequest.RequestReport")(function* (report, command) {
-      const requestedBy = yield* CurrentActor;
-      const ownerId = yield* Actor.match(requestedBy, {
-        User: ({ userId }) => Effect.succeed(userId),
-        Agent: ({ userId }) => Effect.succeed(userId),
-        System: () => new Forbidden(),
-      });
+      const requestedBy = yield* authorize(Action.cases.RequestReport.make({}));
+      const ownerId = yield* personBehind(requestedBy);
       return yield* ReportState.match(report, {
         New: () =>
           Effect.succeed([new ReportRequested({ days: command.days, ownerId, requestedBy })]),

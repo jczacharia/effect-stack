@@ -1,0 +1,65 @@
+import * as Effect from "effect/Effect";
+import * as Equal from "effect/Equal";
+import * as Schema from "effect/Schema";
+import { Actor } from "./Actor.ts";
+import { CurrentActor } from "./CurrentActor.context.ts";
+import { Forbidden } from "./Forbidden.rejection.ts";
+import { UserId } from "./User.id.ts";
+
+/** Something an actor wants to do, with what the rule for it needs to know. */
+export const Action = Schema.TaggedUnion({
+  RequestReport: {},
+  RecordReportResult: {},
+  ReadReport: { ownerId: UserId },
+});
+export type Action = typeof Action.Type;
+
+/**
+ * Every permission in the app. `match` needs an answer for each action and each kind of actor, so a
+ * new one doesn't compile until someone decides what it may do.
+ */
+export const isAllowed = (actor: Actor, action: Action): boolean =>
+  Action.match(action, {
+    RequestReport: () =>
+      Actor.match(actor, {
+        User: () => true,
+        Agent: () => true,
+        System: () => false, // nobody would own the report
+      }),
+    RecordReportResult: () =>
+      Actor.match(actor, {
+        User: () => false,
+        Agent: () => false,
+        System: () => true,
+      }),
+    ReadReport: ({ ownerId }) =>
+      Actor.match(actor, {
+        User: ({ userId, role }) => Equal.equals(role, "admin") || Equal.equals(userId, ownerId),
+        Agent: ({ userId }) => Equal.equals(userId, ownerId),
+        System: () => false,
+      }),
+  });
+
+/** What someone who is refused gets to read. Agents see it too, so it says who could do it. */
+const reasons: { readonly [Tag in Action["_tag"]]: string } = {
+  RequestReport: "Only a person, or an agent acting for one, can request a report.",
+  RecordReportResult: "Only the system can record a report's result.",
+  ReadReport: "Only its owner or an admin can see this report.",
+};
+
+/** Refuses with `Forbidden` unless the current actor may do this. Returns the actor. */
+export const authorize = Effect.fn("Permissions.authorize")(function* (action: Action) {
+  const actor = yield* CurrentActor;
+  if (!isAllowed(actor, action)) {
+    return yield* new Forbidden({ reason: reasons[action._tag] });
+  }
+  return actor;
+});
+
+/** The person an actor is, or acts for. Refuses the system, which acts for nobody. */
+export const personBehind = (actor: Actor): Effect.Effect<UserId, Forbidden> =>
+  Actor.match(actor, {
+    User: ({ userId }) => Effect.succeed(userId),
+    Agent: ({ userId }) => Effect.succeed(userId),
+    System: () => new Forbidden({ reason: "This needs a person, or an agent acting for one." }),
+  });
