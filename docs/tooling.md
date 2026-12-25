@@ -6,16 +6,16 @@
 
 `mise run check` is the only place a code rule needs to live:
 
-| Where                            | What it holds                                                                                                                                        |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `oxlint.config.ts`               | Every lint rule: Oxlint's, the Effect rules (`effecttsgo/*`), and `@enfect/oxlint` (`effect/*`). Also what the UI may import, and starter exemptions |
-| `tasks/src/lint.ts`              | The three rules no tool has. The message says what to write instead                                                                                  |
-| `tsconfig.base.json`             | Type rules, and options for the Effect rules                                                                                                         |
-| `tasks/src/workers.test.ts`      | Every Worker shares its compatibility and log settings                                                                                               |
-| `tasks/src/dependencies.test.ts` | What each package may list, where versions and source files go, documented patches, `reference-repos/` in step with the pins                         |
-| `tasks/src/docs.test.ts`         | Links, and backticked paths under the top folders, exist. Source paths name their package                                                            |
+| Where                            | What it holds                                                                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `oxlint.config.ts`               | Every lint rule: Oxlint's and the Effect rules (`effecttsgo/*`), chosen as Alchemy does. Also what the UI may import. `mise run lint` checks types too |
+| `tasks/src/lint.ts`              | The two rules no tool has. The message says what to write instead                                                                                      |
+| `tsconfig.base.json`             | Type rules, and options for the Effect rules                                                                                                           |
+| `tasks/src/workers.test.ts`      | Every Worker shares its compatibility and log settings                                                                                                 |
+| `tasks/src/dependencies.test.ts` | What each package may list, where versions and source files go, documented patches, `reference-repos/` in step with the pins                           |
+| `tasks/src/docs.test.ts`         | Links, and backticked paths under the top folders, exist. Source paths name their package                                                              |
 
-To add a rule, look in this order: Oxlint's own rules (`no-restricted-imports` and `no-restricted-properties` cover most bans), `effecttsgo`, `@enfect/oxlint`, then `tasks/src/lint.ts`. Break the rule on purpose and see lint fail. An unknown rule or a missing Effect patch stops lint by itself, but **two mistakes are silent**: without `typeAware`, no `effecttsgo` rule runs, and a rule whose plugin isn't in `plugins` never runs. Write a rule down in `AGENTS.md` only if no tool can check it and agents get it wrong without being told.
+To add a rule, look in this order: Oxlint's own rules (`no-restricted-imports` and `no-restricted-properties` cover most bans), `effecttsgo`, then `tasks/src/lint.ts`. Break the rule on purpose and see lint fail. An unknown rule or a missing Effect patch stops lint by itself, but **three mistakes are silent**: without `typeAware`, no `effecttsgo` rule runs; a rule whose plugin isn't in `plugins` never runs; and some `effecttsgo` rules do nothing until `tsconfig.base.json` gives them options. Write a rule down in `AGENTS.md` only if no tool can check it and agents get it wrong without being told.
 
 ## Packages and dependencies
 
@@ -66,7 +66,7 @@ The Effect UI DevTools MCP server (`effect-ui` in `.mcp.json`) runs with `mise r
 - `mise run update` moves every dependency and override to its latest version and commits, copies the matching source into `reference-repos/`, then runs the checks. The commits stay local, and are there even if the checks fail, so fix what broke before you push.
 - To choose a version yourself, change it in `workspaces.catalog` in `package.json`, or in `overrides` for a package that has its version there. Run `bun install`, commit, then run `mise run sync-repos`.
 - Move `tsrs`, `oxlint` and `@effect/tsgo` together: each `@effect/tsgo` release supports specific versions of both. `bun install` must print `Patched`, or `skipped because its hash matches the replacement`, for both tsrs and oxlint. `--skip-missing` lets an unsupported version install anyway; lint then fails with "Unknown plugin". Then restart your editor's language server.
-- `@enfect/oxlint` depends on an older exact Effect version, so the `overrides` keep a single one. The `workerd` override is newer than the build Alchemy pins. Check whether both are still needed. `mise run check` starts no Worker, so try both under `mise run dev`.
+- The `workerd` override is newer than the build Alchemy pins. Check whether it is still needed. `mise run check` starts no Worker, so try it under `mise run dev`.
 - After a Playwright upgrade, run `mise run test:e2e:install`.
 - Patches: `mise run patch <package>`, then `mise run patch:commit <package>`, and explain it in [patches/README.md](../patches/README.md). A clean install doesn't prove a DevTools patch works; try it in a browser under `mise run dev`.
 

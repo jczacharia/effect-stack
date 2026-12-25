@@ -1,7 +1,6 @@
 import type { SignedInUser } from "@app/domain/model";
 import { assert, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
@@ -28,7 +27,7 @@ const AuthTest = Layer.effect(
         Effect.map((signedIn) => (signedIn ? Option.some(ada) : Option.none())),
       ),
       logIn: ({ password }) =>
-        password.pipe(Redacted.value, Equal.equals("correct"))
+        Redacted.value(password) === "correct"
           ? cookie.pipe(Ref.set(true), Effect.as(ada))
           : WrongCredentials.make(),
       logOut: Ref.set(cookie, false),

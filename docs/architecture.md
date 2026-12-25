@@ -21,7 +21,7 @@ Add one only for code that runs somewhere the others don't, or needs its own set
 
 A new package in `packages/` needs:
 
-- A `package.json` with the name `@app/<folder>` and the script `"typecheck": "tsrs --noEmit --project ."`.
+- A `package.json` with the name `@app/<folder>`.
 - An entry in `allowedAppDependencies`.
 - A `tsconfig.json` that extends `../../tsconfig.base.json` and sets its own `lib`, `types` and `include`.
 

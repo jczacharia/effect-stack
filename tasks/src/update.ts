@@ -2,7 +2,6 @@ import * as Array from "effect/Array";
 import * as Console from "effect/Console";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -43,7 +42,7 @@ export class Updater extends Context.Service<
           const text = yield* fs.readFileString(path.join(root, "package.json"));
           const { overrides = {} } = yield* Schema.decodeEffect(Manifest)(text);
           // `bun update` moves the catalog, and a `catalog:` override follows it.
-          const ownVersions = Record.filter(overrides, (found) => !Equal.equals(found, "catalog:"));
+          const ownVersions = Record.filter(overrides, (found) => found !== "catalog:");
           const settings = yield* Effect.forEach(
             Record.keys(ownVersions),
             Effect.fnUntraced(function* (name) {
@@ -64,7 +63,7 @@ export class Updater extends Context.Service<
           yield* shell.run(root, "bun", ["update", "--latest"]);
 
           const changed = yield* shell.changes(root);
-          if (Equal.equals(changed, "")) {
+          if (changed === "") {
             return yield* Console.log("Every dependency is already at its latest version.");
           }
           // Commits these two files only. sync-repos needs a clean tree after this.

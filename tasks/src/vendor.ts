@@ -1,7 +1,6 @@
 import * as CliError from "effect/cli/CliError";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -67,7 +66,7 @@ export class Vendor extends Context.Service<
               "--format=%H",
               `--grep=^git-subtree-dir: ${prefix}$`,
             ]);
-            if (Equal.equals(added, "")) {
+            if (added === "") {
               return yield* UnknownSubtree.make({ prefix });
             }
           }

@@ -1,7 +1,6 @@
 import { SignedInUser } from "@app/domain/model";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
@@ -69,7 +68,7 @@ export class AuthApi extends Context.Service<
             email: credentials.email,
             password: Redacted.value(credentials.password),
           }).pipe(Effect.timeout("10 seconds"), Effect.mapError(unavailable));
-          if (Equal.equals(response.status, 401)) return yield* WrongCredentials.make();
+          if (response.status === 401) return yield* WrongCredentials.make();
           // Ask who we are, and don't trust the answer above: this also proves the cookie was kept.
           return yield* Effect.flatMap(currentUser, Effect.fromOption).pipe(
             Effect.mapError(unavailable),

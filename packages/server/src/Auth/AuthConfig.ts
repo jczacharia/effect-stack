@@ -2,7 +2,6 @@ import { ALCHEMY_DEV } from "alchemy";
 import * as Array from "effect/Array";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import * as Redacted from "effect/Redacted";
@@ -59,7 +58,7 @@ const readBaseURL = Effect.fnUntraced(function* (dev: boolean) {
   }
   const url = URL.parse(value.value);
   // `href` is the whole address and `origin` only its scheme and host.
-  if (Predicate.isNull(url) || !Equal.equals(url.href, `${url.origin}/`)) {
+  if (Predicate.isNull(url) || url.href !== `${url.origin}/`) {
     return yield* refuse(key, "it must be only a scheme and host, such as https://app.example.com");
   }
   if (!dev && !url.origin.startsWith("https://")) {

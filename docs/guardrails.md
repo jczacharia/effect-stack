@@ -6,6 +6,7 @@ What to get right that no check can prove. [Tooling](tooling.md) lists what the 
 
 - The API is public on its workers.dev URL and through the Website. Add identity and authorization that cover both before exposing protected data.
 - Never put secrets, auth headers, payloads or personal data in logs or spans.
+- Never put an error's cause or message in a response body, and read secrets with `Config.Redacted`. No lint rule checks either.
 - Bound every request body and test both sides of the limit. `RequestBounds` in `packages/domain/src/api.ts` does this for `/api/rpc`.
 - If the app accepts outbound URLs, guard against SSRF when validating and again right before sending: HTTPS only, no embedded credentials, no private or loopback destinations, and a clear policy for redirects and DNS.
 - Don't forward credentials or tracing headers to external hosts.

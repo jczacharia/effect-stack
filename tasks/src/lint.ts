@@ -3,22 +3,6 @@ import { definePlugin, defineRule, type ESTree } from "@oxlint/plugins";
 // The rules no installed tool has. The message is the documentation: it says what to write
 // instead, at the moment it matters.
 
-const equality = ["===", "!==", "==", "!="];
-
-const noStrictEquality = defineRule({
-  create: (context) => ({
-    BinaryExpression(node) {
-      if (equality.includes(node.operator)) {
-        context.report({
-          node,
-          message:
-            "Use Equal.equals(a, b), with both sides of the same type: it accepts unrelated types and is then always false. To narrow, use a guard such as Predicate.isUndefined, Predicate.isNull, Predicate.isTagged or Option.isSome. For empty text, use String.isEmpty. For a token, key or signature, neither is safe: compare in constant time.",
-        });
-      }
-    },
-  }),
-});
-
 const noThrow = defineRule({
   create: (context) => ({
     ThrowStatement(node) {
@@ -54,7 +38,6 @@ const noRawColor = defineRule({
 });
 
 export const rules = {
-  "no-strict-equality": noStrictEquality,
   "no-throw": noThrow,
   "no-raw-color": noRawColor,
 };

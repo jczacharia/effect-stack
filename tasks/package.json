@@ -2,9 +2,6 @@
   "name": "@app/tasks",
   "private": true,
   "type": "module",
-  "scripts": {
-    "typecheck": "tsrs --noEmit --project ."
-  },
   "dependencies": {
     "@effect/platform-bun": "catalog:",
     "@oxlint/plugins": "catalog:",

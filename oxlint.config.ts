@@ -1,4 +1,3 @@
-import effect from "@enfect/oxlint";
 import { defineConfig } from "oxlint";
 
 // The compiler refuses a path to another package's .ts file. It accepts one into that package's
@@ -60,7 +59,7 @@ export default defineConfig({
   },
   ignorePatterns: ["reference-repos/**"],
   plugins: ["import", "effecttsgo", "typescript", "node", "unicorn", "oxc", "vitest"],
-  jsPlugins: [...effect.configs.recommended.jsPlugins, "./tasks/src/lint.ts"],
+  jsPlugins: ["./tasks/src/lint.ts"],
   rules: {
     "effecttsgo/abort-controller-in-effect": "error",
     "effecttsgo/acquire-release-disposable": "error",
@@ -173,8 +172,6 @@ export default defineConfig({
     "effecttsgo/unnecessary-typeof-type": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
     "effecttsgo/unstable-api-usage": "off",
-
-    "repo/no-strict-equality": "error",
     "repo/no-throw": "error",
     "no-restricted-imports": ["error", { paths: noExpect, patterns: [vendored] }],
     "no-restricted-properties": ["error", jsonParse, mount],
@@ -182,29 +179,8 @@ export default defineConfig({
     "vitest/no-conditional-in-test": "error",
     // Doesn't know it.effect, so it reports every assertion inside one.
     "vitest/no-standalone-expect": "off",
-    "effect/avoid-direct-tag-checks": "error",
-    "effect/avoid-mutable-state": "error",
-    "effect/avoid-schema-suffix": "error",
-    "effect/avoid-untagged-errors": "error",
-    "effect/effect-catchall-default": "error",
-    "effect/effect-promise-vs-trypromise": "error",
-    "effect/effect-run-in-body": "error",
-    "effect/no-barrel-imports": "error",
-    "effect/no-cause-in-http-response": "error",
-    "effect/no-length-comparison": "error",
-    "effect/no-unsupported-tailwind-spacing": "error",
-    "effect/prefer-duration-constructors": "error",
-    "effect/prefer-effect-is": "error",
-    "effect/prefer-namespace-imports": "error",
-    "effect/prefer-redacted-config": "error",
-    "effect/require-schema-type-alias": "error",
-    "effect/use-temp-file-scoped": "error",
-    "effect/avoid-non-null-assertion": "error",
-    "effect/avoid-option-getorthrow": "error",
-    "effect/avoid-try-catch": "error",
-    "effect/no-chained-type-assertions": "error",
-    "effect/no-module-mocking": "error",
     "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
     // Even with a reason: a suppressed type error hides the next one on that line.
     "typescript/ban-ts-comment": ["error", { "ts-expect-error": true }],
     "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
@@ -219,30 +195,16 @@ export default defineConfig({
     ],
   },
   overrides: [
-    // A test may run a Promise that is known to resolve.
-    {
-      files: ["**/*.test.ts"],
-      rules: { "effect/effect-promise-vs-trypromise": "off" },
-    },
-    // The two places that run an Effect themselves.
+    // They run before Effect does, so a failure can only throw.
     {
       files: ["packages/web/src/entry.ts", "packages/infra/src/stack.ts"],
-      rules: { "effect/effect-run-in-body": "off", "repo/no-throw": "off" },
+      rules: { "repo/no-throw": "off" },
     },
     // stack.ts runs at plan time, where a failure should stop the deploy.
     {
       files: ["packages/{server,infra}/src/**/*.ts"],
       excludeFiles: ["packages/infra/src/stack.ts", "**/*.test.ts"],
       rules: { "no-restricted-properties": ["error", jsonParse, mount, orDie] },
-    },
-    // Playwright has its own expect and runs outside Effect.
-    {
-      files: ["e2e/**/*.ts"],
-      rules: {
-        "repo/no-strict-equality": "off",
-        "effect/effect-promise-vs-trypromise": "off",
-        "effect/avoid-try-catch": "off",
-      },
     },
     {
       files: ["packages/{domain,web}/src/**/*.ts", "e2e/**/*.ts"],
@@ -253,7 +215,14 @@ export default defineConfig({
         ],
       },
     },
-    { files: ["packages/web/src/**/*.ts"], rules: { "repo/no-raw-color": "error" } },
+    {
+      files: ["packages/web/src/**/*.ts"],
+      rules: {
+        "repo/no-raw-color": "error",
+        // Effect's own UI examples write import { Component } from "effect/ui".
+        "effecttsgo/prefer-namespace-import": "off",
+      },
+    },
     {
       files: ["packages/web/src/**/*.ts"],
       excludeFiles: ["**/*.test.ts"],
@@ -280,34 +249,6 @@ export default defineConfig({
       ],
       rules: {
         "no-restricted-imports": ["error", { patterns: [vendored, platformPaths, domainHosts] }],
-      },
-    },
-    // Starter code that predates these rules. Remove a file from the list when you rewrite it,
-    // and don't add new ones.
-    {
-      files: [
-        "packages/domain/src/api.ts",
-        "packages/domain/src/api.test.ts",
-        "packages/web/src/rpc.test.ts",
-        "packages/server/src/edge.ts",
-        "packages/infra/src/stack.ts",
-        "packages/infra/src/stack.test.ts",
-        "packages/web/src/App.story.test.ts",
-        "packages/web/src/api.test.ts",
-        "packages/web/src/entry.ts",
-        "packages/web/src/components/ui/bubble.ts",
-        "packages/web/src/components/ui/button.ts",
-        "packages/web/src/components/ui/input.ts",
-        "packages/web/src/components/ui/textarea.ts",
-        "packages/web/src/components/ui/trace.ts",
-        "packages/web/src/components/ui/trace.play.test.ts",
-      ],
-      rules: {
-        "repo/no-strict-equality": "off",
-        "effecttsgo/effect-fn-opportunity": "off",
-        "effect/avoid-direct-tag-checks": "off",
-        "effect/avoid-untagged-errors": "off",
-        "effect/no-length-comparison": "off",
       },
     },
   ],

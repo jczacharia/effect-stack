@@ -1,7 +1,6 @@
 import * as Domain from "@alchemy.run/domain";
 import { assert, it, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Fiber from "effect/Fiber";
 import * as Headers from "effect/http/Headers";
 import * as Layer from "effect/Layer";
@@ -169,7 +168,7 @@ layer(World)("ReportsApi", (it) => {
       const { client, reportId } = yield* adaRequests("followed");
       const seen = yield* client.ReportStatus.watch(reportId).pipe(
         Stream.map(({ state }) => state?.status),
-        Stream.takeUntil((status) => Equal.equals(status, "ready")),
+        Stream.takeUntil((status) => status === "ready"),
         Stream.runCollect,
         Effect.forkChild({ startImmediately: true }),
       );

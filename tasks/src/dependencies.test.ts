@@ -2,7 +2,6 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, layer } from "@effect/vitest";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as Record from "effect/Record";
 import * as Schema from "effect/Schema";
@@ -34,7 +33,6 @@ const Manifest = Schema.fromJsonString(
 const PackageManifest = Schema.fromJsonString(
   Schema.Struct({
     name: Schema.String,
-    scripts: Listed,
     dependencies: Listed,
     devDependencies: Listed,
     ...refused,
@@ -57,9 +55,7 @@ const platformUsers = ["packages/server", "packages/infra"];
 const platformPackage = /^(alchemy|agents|@alchemy\.run\/(?!domain$).+|@cloudflare\/.+)$/;
 
 // Everything at the root can be imported from every package, so only tools belong there.
-const rootPackages = ["@effect/tsgo", "@enfect/oxlint", "oxfmt", "oxlint", "tsrs", "vitest"];
-
-const typecheck = "tsrs --noEmit --project .";
+const rootPackages = ["@effect/tsgo", "oxfmt", "oxlint", "tsrs", "vitest"];
 
 const Vendored = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
 
@@ -69,10 +65,7 @@ const load = Effect.gen(function* () {
   const manifest = yield* Schema.decodeEffect(Manifest)(text);
   const { catalog } = manifest.workspaces;
   // An override that says `catalog:` has no version of its own.
-  const ownOverrides = Record.filter(
-    manifest.overrides,
-    (found) => !Equal.equals(found, "catalog:"),
-  );
+  const ownOverrides = Record.filter(manifest.overrides, (found) => found !== "catalog:");
   // `packages/*` stands for every folder in packages/.
   const folders = yield* Effect.forEach(
     manifest.workspaces.packages,
@@ -107,9 +100,7 @@ const load = Effect.gen(function* () {
 
 /** The packages in `versions` that match `name` but aren't at `version`. */
 const strays = (versions: Record<string, string>, name: RegExp, version: string | undefined) =>
-  Record.keys(
-    Record.filter(versions, (found, key) => name.test(key) && !Equal.equals(found, version)),
-  );
+  Record.keys(Record.filter(versions, (found, key) => name.test(key) && found !== version));
 
 const effectFamily = /^(effect|@effect\/(platform-\w+|platform-node-shared|vitest|ui-devtools))$/;
 const alchemyFamily = /^(alchemy|@alchemy\.run\/.+)$/;
@@ -177,22 +168,6 @@ layer(NodeServices.layer)("dependencies", (it) => {
     }),
   );
 
-  // `bun run --filter` passes over a package without the script, and without `--project .` a package
-  // that has no tsconfig.json passes on the root's. Either way its files go unchecked.
-  it.effect("typecheck every workspace package", () =>
-    Effect.gen(function* () {
-      const { packages } = yield* load;
-      const unchecked = packages
-        .filter(({ scripts }) => !Equal.equals(scripts["typecheck"], typecheck))
-        .map(({ name }) => name);
-      assert.deepStrictEqual(
-        unchecked,
-        [],
-        `Give ${unchecked.join(", ")} the typecheck script "${typecheck}".`,
-      );
-    }),
-  );
-
   // Without the base, a package loses the strict types and every Effect rule, and still passes.
   it.effect("share one TypeScript configuration", () =>
     Effect.gen(function* () {
@@ -255,7 +230,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
             others,
             Effect.fnUntraced(function* (entry) {
               const { type } = yield* fs.stat(`${folder}/${entry}`);
-              if (Equal.equals(type, "Directory")) {
+              if (type === "Directory") {
                 const inside = yield* fs.readDirectory(`${folder}/${entry}`, { recursive: true });
                 return inside.map((file) => `${folder}/${entry}/${file}`);
               }
@@ -308,8 +283,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
       const { fs } = yield* load;
       const entries = yield* fs.readDirectory(".");
       const misplaced = entries.filter(
-        (entry) =>
-          Equal.equals(entry, "src") || (entry.endsWith(".ts") && !entry.endsWith(".config.ts")),
+        (entry) => entry === "src" || (entry.endsWith(".ts") && !entry.endsWith(".config.ts")),
       );
       assert.deepStrictEqual(misplaced, [], `Move into a package: ${misplaced.join(", ")}`);
     }),
@@ -435,7 +409,7 @@ layer(NodeServices.layer)("dependencies", (it) => {
           const vendoredText = yield* fs.readFileString(file);
           const { version } = yield* Schema.decodeEffect(Vendored)(vendoredText);
           const pin = yield* readPin(text, repo.package);
-          return Equal.equals(version, pin)
+          return version === pin
             ? []
             : [`${repo.name}: reference-repos/ has ${version}, pinned ${pin}`];
         }),

@@ -6,11 +6,6 @@ RuleTester.describe = describe;
 RuleTester.it = it;
 const tester = new RuleTester();
 
-tester.run("no-strict-equality", rules["no-strict-equality"], {
-  valid: ["Equal.equals(a, b)", "a < b"],
-  invalid: ["a === b", "a !== b", "a == b", "a != b"].map((code) => ({ code, errors: 1 })),
-});
-
 tester.run("no-throw", rules["no-throw"], {
   valid: ["Effect.die(bug)"],
   invalid: [{ code: "throw bug", errors: 1 }],

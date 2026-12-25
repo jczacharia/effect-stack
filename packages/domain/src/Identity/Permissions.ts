@@ -1,5 +1,4 @@
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Schema from "effect/Schema";
 import { Actor } from "./Actor.ts";
 import { CurrentActor } from "./CurrentActor.context.ts";
@@ -35,8 +34,8 @@ export const isAllowed = (actor: Actor, action: Action): boolean =>
       }),
     ReadReport: ({ ownerId }) =>
       Actor.match(actor, {
-        User: ({ userId, role }) => Equal.equals(role, "admin") || Equal.equals(userId, ownerId),
-        Agent: ({ userId }) => Equal.equals(userId, ownerId),
+        User: ({ userId, role }) => role === "admin" || userId === ownerId,
+        Agent: ({ userId }) => userId === ownerId,
         System: () => false,
       }),
   });

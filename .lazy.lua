@@ -1,9 +1,9 @@
 -- lazy.nvim project spec. LazyVim loads it on startup from this repo (lazy.nvim's `local_spec`,
 -- on by default) once you have trusted it. Plain Neovim reads `.nvim.lua` instead.
 --
--- The workspace tsrs is the only TypeScript language server, so the editor reports what
--- `mise run typecheck` reports. The workspace Oxlint reports what `mise run lint` reports,
--- including the Effect diagnostics.
+-- The workspace tsrs is the only TypeScript language server, so the editor reports the
+-- type errors `mise run lint` reports. The workspace Oxlint reports the rest, including the
+-- Effect diagnostics.
 
 local root = vim.fs.dirname(vim.fs.find(".lazy.lua", { upward = true, path = vim.uv.cwd() })[1])
 

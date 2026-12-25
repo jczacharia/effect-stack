@@ -14,8 +14,8 @@ const fakeFetch = (
 ): typeof globalThis.fetch => f;
 
 // The real API routes and the real typed UI client, joined in memory.
-const greet = (name: string) =>
-  Effect.gen(function* () {
+const greet = Effect.fnUntraced(
+  function* (name: string) {
     const server = yield* Effect.acquireRelease(
       Effect.sync(() =>
         HttpRouter.toWebHandler(apiRoutes.pipe(Layer.provideMerge(AppInfo.layer("Contract"))), {
@@ -31,7 +31,9 @@ const greet = (name: string) =>
         fakeFetch((input, init) => server.handler(new Request(input, init))),
       ),
     );
-  }).pipe(Effect.provide(AppClient.layerAt("http://app/api/rpc")));
+  },
+  Effect.provide(AppClient.layerAt("http://app/api/rpc")),
+);
 
 afterEach(() => {
   vi.restoreAllMocks();

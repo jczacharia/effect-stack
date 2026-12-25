@@ -1,7 +1,6 @@
 import { RequestBounds, apiHeaders } from "@app/domain/api";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
@@ -9,7 +8,7 @@ import { Auth } from "./Auth.ts";
 
 /** Better Auth answers a sign-in with the session token, which scripts on the page must not see. */
 const withoutToken = (response: HttpServerResponse.HttpServerResponse) =>
-  Equal.equals(response.status, 200)
+  response.status === 200
     ? HttpServerResponse.jsonUnsafe({ success: true }, { cookies: response.cookies })
     : response;
 

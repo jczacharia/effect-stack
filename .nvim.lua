@@ -1,9 +1,9 @@
 -- Neovim project config. Neovim runs it when 'exrc' is on (`vim.o.exrc = true` in your init.lua)
 -- and you have trusted this file (`:trust`). LazyVim users get the same setup from `.lazy.lua`.
 --
--- The workspace tsrs is the only TypeScript language server, so the editor reports what
--- `mise run typecheck` reports. The workspace Oxlint reports what `mise run lint` reports,
--- including the Effect diagnostics.
+-- The workspace tsrs is the only TypeScript language server, so the editor reports the
+-- type errors `mise run lint` reports. The workspace Oxlint reports the rest, including the
+-- Effect diagnostics.
 
 local root = vim.fs.dirname(vim.fs.abspath(debug.getinfo(1, "S").source:sub(2)))
 local others = { "tsc", "tsgo", "ts_ls", "tsserver", "vtsls" }

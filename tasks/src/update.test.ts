@@ -1,7 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, layer } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
@@ -33,7 +32,7 @@ const registry = (update: string) =>
     Effect.gen(function* () {
       const real = yield* ChildProcessSpawner.ChildProcessSpawner;
       return ChildProcessSpawner.make((command) => {
-        if (!ChildProcess.isStandardCommand(command) || !Equal.equals(command.command, "bun")) {
+        if (!ChildProcess.isStandardCommand(command) || command.command !== "bun") {
           return real.spawn(command);
         }
         const args = command.args.map(String).join(" ");

@@ -9,13 +9,11 @@ postinstall = "bun install --frozen-lockfile"
 _.path = ["node_modules/.bin", "packages/infra/node_modules/.bin"]
 
 [tasks.check]
-description = "Typecheck, lint, test, check formatting, and check the CI workflows"
-run = "bun run typecheck && bun run lint && actionlint && bun run test && bun run format:check"
-
-[tasks.typecheck]
-run = "bun run typecheck"
+description = "Check types and lint, test, check formatting, and check the CI workflows"
+run = "bun run lint && actionlint && bun run test && bun run format:check"
 
 [tasks.lint]
+description = "Check types and every lint rule"
 run = "bun run lint"
 
 [tasks.format]

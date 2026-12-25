@@ -4,8 +4,7 @@
   "type": "module",
   "scripts": {
     "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install chromium webkit",
-    "typecheck": "tsrs --noEmit --project ."
+    "test:e2e:install": "playwright install chromium webkit"
   },
   "devDependencies": {
     "@app/domain": "workspace:*",

@@ -1,5 +1,4 @@
 import type { BetterAuthOptions } from "better-auth";
-import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import type { GoogleSettings } from "./Auth.ts";
@@ -33,7 +32,7 @@ export const onlyAllowedGoogleAccounts =
   (google: Option.Option<GoogleSettings>) =>
   ({ source: { oauth } }: SignInAttempt) => {
     const allowed =
-      Equal.equals(oauth?.providerId, "google") &&
+      oauth?.providerId === "google" &&
       Option.exists(google, (allowlist) => isGoogleAccountAllowed(allowlist, oauth?.profile));
     return allowed ? undefined : { error: "account_not_allowed" };
   };

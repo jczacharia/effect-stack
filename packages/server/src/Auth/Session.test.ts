@@ -26,7 +26,7 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Socket from "effect/socket/Socket";
 import * as Stream from "effect/Stream";
-import { TestClock } from "effect/testing";
+import * as TestClock from "effect/testing/TestClock";
 import { Auth, type AuthSettings } from "./Auth.ts";
 import { authRoutes } from "./authRoutes.ts";
 import { LOCAL_USER } from "./LocalUser.ts";

@@ -3,7 +3,6 @@ import { assert, layer } from "@effect/vitest";
 import * as Array from "effect/Array";
 import * as Command from "effect/cli/Command";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
 import * as Ref from "effect/Ref";
@@ -25,7 +24,7 @@ const recordingVendor = (synced: Ref.Ref<ReadonlyArray<string>>, failOn?: string
     yield* Ref.update(synced, Array.append(repo.name));
     // Real syncs are asynchronous; pausing here lets a parallel sync start, so a test can see it.
     yield* Effect.yieldNow;
-    if (Equal.equals(repo.name, failOn)) {
+    if (repo.name === failOn) {
       return yield* failure;
     }
   });

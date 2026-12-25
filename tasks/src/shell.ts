@@ -1,6 +1,5 @@
 import * as CliError from "effect/cli/CliError";
 import * as Effect from "effect/Effect";
-import * as Equal from "effect/Equal";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Schema from "effect/Schema";
@@ -44,7 +43,7 @@ export const makeShell = Effect.gen(function* () {
     args: ReadonlyArray<string>,
     exitCode: number,
   ) {
-    if (!Equal.equals(exitCode, 0)) {
+    if (exitCode !== 0) {
       return yield* CommandFailed.make({ command: `${command} ${args.join(" ")}`, exitCode });
     }
   });
@@ -89,7 +88,7 @@ export const makeShell = Effect.gen(function* () {
 
   const requireCleanTree = Effect.fnUntraced(function* (root: string) {
     const changed = yield* changes(root);
-    if (!Equal.equals(changed, "")) {
+    if (changed !== "") {
       return yield* DirtyTree.make();
     }
   });

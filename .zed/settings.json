@@ -1,6 +1,5 @@
-// Zed project settings. TypeScript runs on the workspace tsrs, so the editor reports what
-// `mise run typecheck` reports. Oxlint reports what `mise run lint` does, including the Effect
-// diagnostics. Needs two extensions: "TypeScript Language Server" (tsgo), whose `typescript-ls`
+// Zed project settings. TypeScript runs on the workspace tsrs, so the editor reports the type
+// errors `mise run lint` reports. Oxlint reports the rest, including the Effect diagnostics. Needs two extensions: "TypeScript Language Server" (tsgo), whose `typescript-ls`
 // server this file points at tsrs, and "Oxc", which runs the workspace Oxlint. vtsls and
 // typescript-language-server are off because they would report the same type errors again.
 {

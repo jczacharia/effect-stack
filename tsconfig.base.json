@@ -23,7 +23,9 @@
         // Oxlint reports the Effect diagnostics. It reads the options below.
         "diagnostics": false,
         // Without "untraced", effect-fn-opportunity misses most functions that return Effect.gen.
-        "effectFn": ["span", "untraced"]
+        "effectFn": ["span", "untraced"],
+        // Without a list, prefer-namespace-import checks nothing.
+        "namespaceImportPackages": ["effect", "@effect/*"]
       }
     ]
   }

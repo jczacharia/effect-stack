@@ -2,9 +2,6 @@
   "name": "@app/infra",
   "private": true,
   "type": "module",
-  "scripts": {
-    "typecheck": "tsrs --noEmit --project ."
-  },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",
     "@alchemy.run/frontend-frameworks": "catalog:",
