@@ -5,9 +5,21 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
+import type * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
+import type * as Redacted from "effect/Redacted";
 import { authLogger } from "./authLogger.ts";
 import { ensureLocalUser, type LocalUserFailed } from "./LocalUser.ts";
+
+/** Google sign-in, and who may use it. At least one of the two lists has an entry. */
+export interface GoogleSettings {
+  readonly clientId: string;
+  readonly clientSecret: Redacted.Redacted;
+  /** Google Workspace domains, in lower case. */
+  readonly allowedDomains: ReadonlyArray<string>;
+  /** Exact addresses, in lower case, for accounts outside those domains. */
+  readonly allowedEmails: ReadonlyArray<string>;
+}
 
 export interface AuthSettings {
   /** Our public origin. Left out, it comes from each request, which is only for local use. */
@@ -15,6 +27,10 @@ export interface AuthSettings {
   readonly passwordEnabled: boolean;
   /** Creates an account whose password is public. Only for `alchemy dev`. */
   readonly localUser: boolean;
+  /** None when Google sign-in is off. */
+  readonly google: Option.Option<GoogleSettings>;
+  /** Who gets the `admin` role, in lower case. It gives a role, never access. */
+  readonly adminEmails: ReadonlyArray<string>;
   /** Signs the cookies. Left out, Alchemy makes one per stage and keeps it. */
   readonly secret?: string;
 }

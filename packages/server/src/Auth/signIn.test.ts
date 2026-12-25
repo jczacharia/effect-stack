@@ -8,6 +8,7 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import { Auth, type AuthSettings } from "./Auth.ts";
 import { authRoutes } from "./authRoutes.ts";
@@ -17,6 +18,8 @@ const local: AuthSettings = {
   baseURL: undefined,
   passwordEnabled: true,
   localUser: true,
+  google: Option.none(),
+  adminEmails: [],
   secret: "a-test-secret-a-test-secret-a-test-secret",
 };
 

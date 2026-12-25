@@ -78,7 +78,7 @@ Both Workers are public. The API answers on its workers.dev URL and through the 
 
 ### Environment variables
 
-All of these are optional. With none set, the stack is named `project-starter`, the app is served from `/`, and there is no custom domain. Set them in the shell or in a `.env` file at the repo root. `mise run dev` and `mise run deploy` read that file. `mise run build` doesn't, so export `BASE_PATH` for it.
+These are all optional. With none set, the stack is named `project-starter`, the app is served from `/`, and there is no custom domain. Set them in the shell or in a `.env` file at the repo root. `mise run dev` and `mise run deploy` read that file. `mise run build` doesn't, so export `BASE_PATH` for it.
 
 | Variable       | Effect                                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------ |
@@ -91,6 +91,23 @@ All of these are optional. With none set, the stack is named `project-starter`, 
 When `STAGE=prod` and `PROJECT_HOST` and `PROJECT_ZONE` are both set, the Website claims `<host>` as a custom domain and routes `<host><base>*`, and the stack returns `https://<host><base>` as its URL. The route is there because routes outrank custom domains, so a zone-wide wildcard route would otherwise win. For example, `PROJECT_HOST=cafe.example.com` with `PROJECT_ZONE=example.com` serves the app at `https://cafe.example.com/`.
 
 Under a base path, UI code must build URLs from `import.meta.env.BASE_URL`, not absolute `/` paths.
+
+### Sign-in settings
+
+`mise run dev` needs none of these. A deploy needs `AUTH_BASE_URL` and a way to sign in. An unsafe or missing setting stops the deploy with an error that names the key. Set them where the variables above go.
+
+| Variable                      | Default                                   | Effect                                                                                                           |
+| ----------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `AUTH_BASE_URL`               | None; locally, each request's address     | The app's public address, such as `https://cafe.example.com`. Scheme and host only, and https when deployed.     |
+| `AUTH_GOOGLE_ENABLED`         | `false`                                   | Turns Google sign-in on. The settings are checked, but Google sign-in itself is not built yet.                   |
+| `AUTH_GOOGLE_CLIENT_ID`       | None                                      | Needed when Google is on.                                                                                        |
+| `AUTH_GOOGLE_CLIENT_SECRET`   | None                                      | Needed when Google is on.                                                                                        |
+| `AUTH_GOOGLE_ALLOWED_DOMAINS` | Empty                                     | Google Workspace domains that may sign in, separated by commas. Google needs an entry here or in the next one.   |
+| `AUTH_GOOGLE_ALLOWED_EMAILS`  | Empty                                     | Single addresses that may sign in, separated by commas.                                                          |
+| `AUTH_PASSWORD_ENABLED`       | `true` under `mise run dev`, else `false` | Turns email and password sign-in on. Nobody can sign up, so a deployed app needs its own way to create accounts. |
+| `AUTH_ADMIN_EMAILS`           | Empty                                     | Addresses that will get the `admin` role, separated by commas. It doesn't let anyone sign in. Not used yet.      |
+
+Never set `ALCHEMY_DEV` yourself. A deploy refuses it, because the deployed app would act as if it ran locally and create an account whose password is public.
 
 ## Telemetry
 
