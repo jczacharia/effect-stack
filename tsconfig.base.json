@@ -62,7 +62,7 @@
             "options": { "allowedUnstableApis": ["effect/http"] }
           },
           {
-            "include": ["packages/domain/src/rpc.ts"],
+            "include": ["packages/domain/src/rpc.ts", "packages/domain/src/**/*.middleware.ts"],
             "options": { "allowedUnstableApis": ["effect/rpc"] }
           },
           {

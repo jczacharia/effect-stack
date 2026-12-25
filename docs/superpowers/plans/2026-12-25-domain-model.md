@@ -4,17 +4,16 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-23-effect-cloudflare-template-design.md`, sections Identity and Sample.
 
-**How we work:** one concept per step. Explain it, write the story and see it fail, build it, break it on purpose, then stop so the user can audit and commit. Depth goes into steps 2 to 4 and 6; the sample gets the least that shows the idea. The greeting sample keeps running until part 4 hosts this model.
+**How we work:** one concept per step. Explain it, write the story and see it fail, build it, break it on purpose, then stop so the user can audit and commit. Depth goes into steps 2, 3, 5 and 6; the sample gets the least that shows the idea. The greeting sample keeps running until part 4 hosts this model.
 
-| Step | Concept                | Adds                                                                                                                                  |
-| ---- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Command, event, record | `RequestReport`, `ReportRequested`, `ReportRequest`, the `Reports` model. Built                                                       |
-| 2    | Who is asking          | `Actor`: `user` with a role, `agent` acting for a user and never above `member`, `system`. `CurrentActor`; a report records its owner |
-| 3    | What they may do       | One pure permissions module, tested as a full table of actor against action. Commands ask it and refuse with a reason                 |
-| 4    | Proving who they are   | `Session` middleware: its declaration and `Unauthorized`. Commands require it, so one without it can't read the actor                 |
-| 5    | A background job       | `Ready` and `Failed`, which only `system` may record; `ReportVendor` and the policy that starts the job                               |
-| 6    | What they may see      | `ReportStatus`, live, for its owner and admins, checked again on every update                                                         |
-| 7    | The public Api         | What clients may call; tests that every entry declares `Session` and that no system command is in it                                  |
+| Step | Concept                | Adds                                                                                                                                                                                                 |
+| ---- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Command, event, record | `RequestReport`, `ReportRequested`, `ReportRequest`, the `Reports` model. Built                                                                                                                      |
+| 2    | Who is asking          | `Actor`: `User` with a role, `Agent` acting for a user and without a role, `System`. `CurrentActor`, and the `Session` declaration that provides it. A report records its owner and who asked. Built |
+| 3    | What they may do       | One pure permissions module, tested as a full table of actor against action. Commands ask it and refuse with a reason                                                                                |
+| 4    | A background job       | `Ready` and `Failed`, which only `system` may record; `ReportVendor` and the policy that starts the job                                                                                              |
+| 5    | What they may see      | `ReportStatus`, live, for its owner and admins, checked again on every update                                                                                                                        |
+| 6    | The public Api         | What clients may call; tests that every entry declares `Session` and that no system command is in it                                                                                                 |
 
 ## Part 4, identity for real
 
