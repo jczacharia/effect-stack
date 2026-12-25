@@ -49,8 +49,8 @@
   "overrides": {
     "@effect/platform-bun": "4.2.2",
     "@effect/platform-node": "4.2.2",
-    "@effect/platform-node-shared": "4.2.1",
+    "@effect/platform-node-shared": "4.2.2",
     "effect": "4.2.2",
-    "workerd": "1.20261217.1"
+    "workerd": "1.20261223.1"
   }
 }
