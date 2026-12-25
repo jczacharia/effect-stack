@@ -3,17 +3,13 @@ import { glob, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-// The `no-restricted-imports` overrides in oxlint.config.ts mirror these checks for fast editor
-// feedback. This test stays authoritative: it resolves paths exactly, including the UI's `@/`
-// alias, and scans backend code for Cloudflare globals.
+// Rules about our own files that the compiler doesn't check.
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const web = `${root}/packages/web/src/`;
-const platform = [`${root}/packages/server/src/`, `${root}/packages/infra/src/`];
-const backendOnlyPackage = /^(alchemy|@alchemy\.run\/|cloudflare:|@cloudflare\/|agents(?:\/|$))/;
 
 const sources = async function* (include: (path: string) => boolean) {
-  for await (const path of glob("{packages/*,e2e}/src/**/*.ts", { cwd: root })) {
+  for await (const path of glob("packages/*/src/**/*.ts", { cwd: root })) {
     if (include(path)) yield { path, source: await readFile(resolve(root, path), "utf8") };
   }
 };
@@ -34,45 +30,6 @@ const resolveSpecifier = (path: string, specifier: string) =>
       : specifier.startsWith(".")
         ? resolve(root, dirname(path), specifier)
         : undefined;
-
-const importViolations = (path: string, source: string) =>
-  importSpecifiers(source)
-    .filter(
-      (specifier) =>
-        backendOnlyPackage.test(specifier) ||
-        platform.some((folder) => resolveSpecifier(path, specifier)?.startsWith(folder)),
-    )
-    .map((specifier) => `${path}: ${specifier}`);
-
-it("backend domains don't depend on platform adapters, SDKs, or Cloudflare globals", async () => {
-  const violations: Array<string> = [];
-  for await (const { path, source } of sources((path) => path.startsWith("packages/domain/"))) {
-    violations.push(...importViolations(path, source));
-    const globals =
-      source.match(
-        /\b(?:DurableObjectStorage|DurableObjectState|D1Database|Ai|ExecutionContext|SqlStorage)\b/g,
-      ) ?? [];
-    violations.push(...globals.map((name) => `${path}: ${name}`));
-  }
-  expect(violations).toEqual([]);
-});
-
-it("the UI doesn't depend on platform adapters or backend-only SDKs", async () => {
-  const violations: Array<string> = [];
-  for await (const { path, source } of sources((path) => path.startsWith("packages/web/"))) {
-    violations.push(...importViolations(path, source));
-  }
-  expect(violations).toEqual([]);
-});
-
-// Browser tests answer the UI with the portable routes in packages/domain/src/api.ts, never the Workers.
-it("browser tests don't depend on platform adapters or backend-only SDKs", async () => {
-  const violations: Array<string> = [];
-  for await (const { path, source } of sources((path) => path.startsWith("e2e/"))) {
-    violations.push(...importViolations(path, source));
-  }
-  expect(violations).toEqual([]);
-});
 
 // Tests may wire the real server to the real client; shipped UI code may not.
 const sharedWithUi = [
@@ -107,14 +64,21 @@ it("only packages/web/src/entry.ts mounts the UI", async () => {
   expect(mounting).toEqual(["packages/web/src/entry.ts"]);
 });
 
+// Matches strings too, and puts them back, because "src/**" would look like the start of a comment.
+const withoutComments = (source: string) =>
+  source.replace(/("(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*/g, "$1");
+
 it("every Worker takes its compatibility and logs from worker.ts", async () => {
   const own: Array<string> = [];
   for await (const { path, source } of sources(
     (path) => /^packages\/(server|infra)\//.test(path) && !path.endsWith("/worker.ts"),
   )) {
     const declaresWorker = /\bCloudflare\.(Worker<|Website\.\w+\()/.test(source);
-    const usesShared = /^\s+compatibility,$/m.test(source) && /\blogs\b(,| \})/.test(source);
-    if (declaresWorker && !(usesShared && /from "(\.|@app\/server)\/worker(\.ts)?"/.test(source)))
+    const code = withoutComments(source);
+    // Importing a setting isn't using it.
+    const body = code.replace(/^import\s[^;]*;/gm, "");
+    const usesShared = /^\s+compatibility,$/m.test(body) && /\blogs(,| \})/.test(body);
+    if (declaresWorker && !(usesShared && /from "(\.|@app\/server)\/worker(\.ts)?"/.test(code)))
       own.push(path);
   }
   expect(own).toEqual([]);

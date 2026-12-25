@@ -9,9 +9,9 @@
 | Where                            | What it holds                                                                               |
 | -------------------------------- | ------------------------------------------------------------------------------------------- |
 | `tsconfig.base.json`             | Type rules and the Effect language service. All its findings fail the check                 |
-| `oxlint.config.ts`               | Lint rules from Oxlint and `@enfect/oxlint`, import boundaries, and starter exemptions      |
+| `oxlint.config.ts`               | Lint rules from Oxlint and `@enfect/oxlint`, platform paths, and starter exemptions         |
 | `tasks/src/lint.ts`              | Our own lint rules, written in Effect. The message says what to write instead               |
-| `tasks/src/boundary.test.ts`     | Which folder may import what. The lint boundaries mirror it, so change both                 |
+| `tasks/src/boundary.test.ts`     | What the UI ships and mounts, shared Worker settings, and UI test names                     |
 | `tasks/src/dependencies.test.ts` | Exact pins, matching versions, documented patches, `reference-repos/` in step with the pins |
 | `tasks/src/docs.test.ts`         | Every link, and every path such as `packages/domain/src/api.ts`, exists                     |
 | `tasks/src/gates.test.ts`        | Every rule we turn on still fires, checked against `tasks/fixtures/violations.ts`           |
@@ -63,7 +63,7 @@ The Effect UI DevTools MCP server (`effect-ui` in `.mcp.json`) runs with `mise r
 
 ## AI and durable workflows
 
-No AI or durable-workflow packages are installed. When the product needs them, add exact pins for `@earendil-works/pi-ai`, `@earendil-works/pi-durable`, or `agents`. `agents` also needs exact pins for its MCP peers (`@modelcontextprotocol/client`, `@modelcontextprotocol/server`, and `@modelcontextprotocol/sdk`). The boundary test and lint rules already keep `agents` inside `packages/server/` and `packages/infra/`.
+No AI or durable-workflow packages are installed. When the product needs them, add exact pins for `@earendil-works/pi-ai`, `@earendil-works/pi-durable`, or `agents`. `agents` also needs exact pins for its MCP peers (`@modelcontextprotocol/client`, `@modelcontextprotocol/server`, and `@modelcontextprotocol/sdk`). `tasks/src/dependencies.test.ts` already keeps `agents` inside `packages/server/` and `packages/infra/`.
 
 Define the AI or conversation capability in its owning domain and implement it with Workers AI or pi in `packages/server/src/`. Wrap Promise calls in `Effect.tryPromise`, decode model output with Schema, and make prompting, persistence, and retry policies explicit.
 

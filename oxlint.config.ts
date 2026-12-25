@@ -1,23 +1,13 @@
 import { defineConfig } from "oxlint";
 import effect from "@enfect/oxlint";
 
-// Mirrors tasks/src/boundary.test.ts, which stays the authoritative check: it also resolves
-// paths exactly and scans for Cloudflare globals. Keep the two in sync.
-const backendOnlyPackages = [
-  {
-    regex: "^(?:alchemy|@alchemy\\.run|agents)(?:/|$)",
-    message: "Only packages/server and packages/infra may depend on Alchemy or agents.",
-  },
-  {
-    regex: "^(?:cloudflare:|@cloudflare/)",
-    message:
-      "Only packages/server and packages/infra may depend on Cloudflare runtime modules and types.",
-  },
-];
-
+// The compiler refuses a path to another package's .ts file. It accepts one into that package's
+// node_modules, or in the UI to `api.ts?worker`, so import statements with those are refused here.
 const platformPaths = {
-  regex: "^(?:\\.\\.?/)+(?:server|infra)(?:/|$)",
-  message: "Platform imports domain, never the reverse. Depend on a capability contract instead.",
+  // `../../server/`, `../../packages/server/` and `@/../../server/`
+  regex: "^(?:@/\\.\\./|\\.\\.?/)(?:\\.\\.?/)*(?:packages/)?(?:server|infra)(?:/|$)",
+  message:
+    "Only packages/server and packages/infra may use the platform. Use a contract from packages/domain.",
 };
 
 const vendored = {
@@ -150,54 +140,9 @@ export default defineConfig({
       },
     },
     {
-      files: ["packages/domain/src/**/*.ts"],
+      files: ["packages/{domain,web}/src/**/*.ts", "e2e/**/*.ts"],
       rules: {
-        "no-restricted-imports": [
-          "error",
-          { patterns: [vendored, ...backendOnlyPackages, platformPaths] },
-        ],
-      },
-    },
-    {
-      files: ["packages/web/src/**/*.ts"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          {
-            patterns: [
-              vendored,
-              ...backendOnlyPackages.map(({ regex }) => ({
-                regex,
-                message: "The browser UI can't load Worker, Alchemy, or agents modules.",
-              })),
-              {
-                regex: platformPaths.regex,
-                message: "The UI talks to the platform over HTTP, never by importing it.",
-              },
-            ],
-          },
-        ],
-      },
-    },
-    {
-      files: ["e2e/**/*.ts"],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          {
-            patterns: [
-              vendored,
-              ...backendOnlyPackages.map(({ regex }) => ({
-                regex,
-                message: "Browser tests serve the portable API routes, not the Workers.",
-              })),
-              {
-                regex: "^(?:\\.\\.?/)+packages/(?:server|infra)(?:/|$)",
-                message: "Browser tests serve the portable API routes, not the Workers.",
-              },
-            ],
-          },
-        ],
+        "no-restricted-imports": ["error", { patterns: [vendored, platformPaths] }],
       },
     },
   ],

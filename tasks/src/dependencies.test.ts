@@ -199,6 +199,33 @@ layer(NodeServices.layer)("dependencies", (it) => {
     }),
   );
 
+  // skipLibCheck skips them, so one could declare a package that isn't listed.
+  it.effect("write no declaration files", () =>
+    Effect.gen(function* () {
+      const { fs, packages } = yield* load;
+      const found = yield* Effect.forEach(
+        packages,
+        Effect.fnUntraced(function* ({ folder }) {
+          const files = yield* fs.readDirectory(folder, { recursive: true });
+          return (
+            files
+              .filter((file) => !/^(node_modules|dist)\//.test(file))
+              // `x.d.ts`, `x.d.mts`, `x.d.cts` and `x.d.css.ts`
+              .filter((file) => /\.d\.([^/]+\.)?[cm]?ts$/.test(file))
+              .map((file) => `${folder}/${file}`)
+          );
+        }),
+        { concurrency: 1 },
+      );
+      const written = Array.flatten(found);
+      assert.deepStrictEqual(
+        written,
+        [],
+        `Declaration files aren't checked. Write the types in a .ts file: ${written}`,
+      );
+    }),
+  );
+
   it.effect("keep code out of the root", () =>
     Effect.gen(function* () {
       const { fs } = yield* load;

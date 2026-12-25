@@ -24,7 +24,7 @@ UI entry ──→ root ──→ pages ──→ shared components, queries, do
 
 SDK bindings, database adapters, deployment declarations, native entry points, and runtime glue go in `packages/server/` and `packages/infra/`. Service contracts and business rules stay in their domains.
 
-Platform code imports domains, never the reverse. Domain code doesn't touch platform modules, deployment libraries, or platform globals. `tasks/src/boundary.test.ts` enforces this.
+Platform code imports domains, never the reverse. Domain code doesn't touch platform modules, deployment libraries, or platform globals. The compiler refuses a package that is neither in the importer's `package.json` nor one of the root's tools. `tasks/src/dependencies.test.ts` keeps platform packages out of the other packages' lists, and refuses declaration files, which the compiler doesn't check. In domain, web and e2e, lint refuses import statements with a relative path into `packages/server/` or `packages/infra/`.
 
 Only move code into `packages/server/` or `packages/infra/` if it actually depends on the platform. Portable logic that the platform happens to call stays in the domain. Skip wrappers that just rename SDK methods.
 
