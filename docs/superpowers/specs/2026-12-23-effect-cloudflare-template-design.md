@@ -139,6 +139,7 @@ Asked for on 2026-12-25, to show the whole path in the UI. A requested report ha
 `SessionLive` runs once, when a live read connects. Ending a session or key does not close reads that are already open. Two checks together do:
 
 - `SessionLive` calls `Domain.setExpiry` with a time 1 minute ahead, or the session's own end if that is sooner. Domain then closes the read and the page reconnects through `SessionLive`, so a lost session, a ban or a new role takes effect within a minute. Not tried by us; `beep-effect/inventory-import` does the same.
+- Serving a view serves five reads: `get`, `snapshot`, `list`, `watch` and `events`. `validate` judges all of them. `list` and `events` send the events themselves, not the view's state, unless the view declares `events` and `emit`.
 - Views with sensitive data also check the session or key, the ban and the role in `validate`, which runs before every push. Tried for a deleted session and a deleted key: the next change ended the read in about 0.1 s and was not sent. Each watcher adds a D1 query to that record's updates, one after another, so use it only where a minute is too long.
 
 ## Sign-in settings
@@ -205,13 +206,14 @@ The API reports which methods are enabled, never the allowlist.
 - Use `@alchemy.run/domain/EffectUI`. Its views and commands are fully typed in our components.
 - After 8 failed reconnects in a row, about 21 s, a view fails with `Unknown` and stays failed until the app restarts it. A reconnect that brings no new data still counts as failed; the 1-minute expiry resets the count.
 - The adapter gives no "reconnecting" signal, so a page can look current when it isn't. Restart failed views when the tab becomes visible or comes back online, and show that data may be old.
+- Send `RequestReport` with `consistency: "strong"` before opening its page. Views lag behind commands, so the owner is refused until the view knows the report.
 - After `Unknown`, retry a command with the same `commandId`. A new one can request the same report twice.
 - The adapter, Domain's client and model, and a small notes component added 81 kB of gzipped JavaScript (112 to 194 kB).
 
 ## Sensitive data
 
 - Every aggregate's `decide` ships to the browser, by Domain's design. Put no secrets in it.
-- Keep `validate` Layers and vendor code in `packages/server`. Domain's default layout puts `validate` beside the view, which ships it.
+- Keep a view's `validate` beside the view, unless it touches infrastructure; then it goes in `packages/server`. Vendor code always goes there. Treat everything in `packages/domain` as public, because it can ship to the browser.
 - Events are kept, so they hold ids, statuses and R2 keys only, never report contents.
 - Vendor tokens use Domain's sealed values, so they are encrypted and can be erased by deleting the key.
 - Nothing sensitive goes in logs, spans or MCP results.

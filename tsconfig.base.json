@@ -83,6 +83,7 @@
           {
             "include": [
               "packages/domain/src/api.test.ts",
+              "packages/domain/src/ReportsApi.test.ts",
               "packages/web/src/rpc.test.ts",
               "packages/web/src/api.test.ts"
             ],

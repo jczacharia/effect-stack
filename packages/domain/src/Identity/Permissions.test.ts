@@ -52,6 +52,12 @@ for (const [who, actor, allowed] of table) {
   });
 }
 
+it("only an admin may read a report that doesn't exist, so nobody else can tell", () => {
+  const missing = Action.cases.ReadReport.make({ ownerId: null });
+  const allowed = table.filter(([, actor]) => isAllowed(actor, missing)).map(([who]) => who);
+  assert.deepStrictEqual(allowed, ["an admin"]);
+});
+
 it.effect("authorize returns the actor when allowed", () =>
   Effect.gen(function* () {
     const admin = User.make({ userId: root, role: "admin" });

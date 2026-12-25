@@ -10,7 +10,8 @@ import { UserId } from "./User.id.ts";
 export const Action = Schema.TaggedUnion({
   RequestReport: {},
   RecordReportResult: {},
-  ReadReport: { ownerId: UserId },
+  /** `null` when the report doesn't exist, so that looks the same as not being allowed. */
+  ReadReport: { ownerId: Schema.NullOr(UserId) },
 });
 export type Action = typeof Action.Type;
 
