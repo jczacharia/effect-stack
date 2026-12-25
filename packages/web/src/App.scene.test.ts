@@ -2,7 +2,7 @@ import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
 import { Locator } from "effect/ui/testing";
 import { describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { GreetingName } from "../model.ts";
+import { GreetingName } from "@app/domain/model";
 import { AppMessage, AppNoDeps, FetchGreeting, GreetingFailure } from "./App.ts";
 
 const greet = HtmlLocator.role("button", { name: "Greet" });

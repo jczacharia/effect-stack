@@ -1,21 +1,22 @@
 import { defineConfig } from "oxlint";
 import effect from "@enfect/oxlint";
 
-// Mirrors src/platform/boundary.test.ts, which stays the authoritative check: it also resolves
+// Mirrors tasks/src/boundary.test.ts, which stays the authoritative check: it also resolves
 // paths exactly and scans for Cloudflare globals. Keep the two in sync.
 const backendOnlyPackages = [
   {
     regex: "^(?:alchemy|@alchemy\\.run|agents)(?:/|$)",
-    message: "Only src/platform/ may depend on Alchemy or agents.",
+    message: "Only packages/server and packages/infra may depend on Alchemy or agents.",
   },
   {
     regex: "^(?:cloudflare:|@cloudflare/)",
-    message: "Only src/platform/ may depend on Cloudflare runtime modules and types.",
+    message:
+      "Only packages/server and packages/infra may depend on Cloudflare runtime modules and types.",
   },
 ];
 
 const platformPaths = {
-  regex: "^(?:\\.\\.?/)+platform(?:/|$)",
+  regex: "^(?:\\.\\.?/)+(?:server|infra)(?:/|$)",
   message: "Platform imports domain, never the reverse. Depend on a capability contract instead.",
 };
 
@@ -94,22 +95,22 @@ export default defineConfig({
     { files: ["tasks/src/lint.ts"], rules: { "require-yield": "off" } },
     // The two places that run an Effect themselves.
     {
-      files: ["src/ui/entry.ts", "src/platform/cloudflare/stack.ts"],
+      files: ["packages/web/src/entry.ts", "packages/infra/src/stack.ts"],
       rules: { "effect/effect-run-in-body": "off", "repo/no-throw": "off" },
     },
     {
-      files: ["src/platform/cloudflare/**/*.ts"],
+      files: ["packages/{server,infra}/src/**/*.ts"],
       rules: { "repo/no-asserted-read": "error" },
     },
     // stack.ts runs at plan time, where a failure should stop the deploy.
     {
-      files: ["src/platform/cloudflare/**/*.ts"],
-      excludeFiles: ["src/platform/cloudflare/stack.ts", "**/*.test.ts"],
+      files: ["packages/{server,infra}/src/**/*.ts"],
+      excludeFiles: ["packages/infra/src/stack.ts", "**/*.test.ts"],
       rules: { "repo/no-or-die": "error" },
     },
     // Playwright has its own expect and runs outside Effect.
     {
-      files: ["e2e/**/*.ts", "playwright.config.ts"],
+      files: ["e2e/**/*.ts"],
       rules: {
         "repo/no-strict-equality": "off",
         "repo/no-expect": "off",
@@ -121,22 +122,22 @@ export default defineConfig({
     // and don't add new ones.
     {
       files: [
-        "src/api.ts",
-        "src/api.test.ts",
-        "src/rpc.test.ts",
-        "src/platform/boundary.test.ts",
-        "src/platform/cloudflare/edge.ts",
-        "src/platform/cloudflare/stack.ts",
-        "src/platform/cloudflare/stack.test.ts",
-        "src/ui/App.story.test.ts",
-        "src/ui/api.test.ts",
-        "src/ui/entry.ts",
-        "src/ui/components/ui/bubble.ts",
-        "src/ui/components/ui/button.ts",
-        "src/ui/components/ui/input.ts",
-        "src/ui/components/ui/textarea.ts",
-        "src/ui/components/ui/trace.ts",
-        "src/ui/components/ui/trace.play.test.ts",
+        "packages/domain/src/api.ts",
+        "packages/domain/src/api.test.ts",
+        "packages/web/src/rpc.test.ts",
+        "tasks/src/boundary.test.ts",
+        "packages/server/src/edge.ts",
+        "packages/infra/src/stack.ts",
+        "packages/infra/src/stack.test.ts",
+        "packages/web/src/App.story.test.ts",
+        "packages/web/src/api.test.ts",
+        "packages/web/src/entry.ts",
+        "packages/web/src/components/ui/bubble.ts",
+        "packages/web/src/components/ui/button.ts",
+        "packages/web/src/components/ui/input.ts",
+        "packages/web/src/components/ui/textarea.ts",
+        "packages/web/src/components/ui/trace.ts",
+        "packages/web/src/components/ui/trace.play.test.ts",
       ],
       rules: {
         "repo/no-strict-equality": "off",
@@ -149,8 +150,7 @@ export default defineConfig({
       },
     },
     {
-      files: ["src/**/*.ts"],
-      excludeFiles: ["src/ui/**", "src/platform/**"],
+      files: ["packages/domain/src/**/*.ts"],
       rules: {
         "no-restricted-imports": [
           "error",
@@ -159,7 +159,7 @@ export default defineConfig({
       },
     },
     {
-      files: ["src/ui/**/*.ts"],
+      files: ["packages/web/src/**/*.ts"],
       rules: {
         "no-restricted-imports": [
           "error",
@@ -180,7 +180,7 @@ export default defineConfig({
       },
     },
     {
-      files: ["e2e/**/*.ts", "playwright.config.ts"],
+      files: ["e2e/**/*.ts"],
       rules: {
         "no-restricted-imports": [
           "error",
@@ -192,7 +192,7 @@ export default defineConfig({
                 message: "Browser tests serve the portable API routes, not the Workers.",
               })),
               {
-                regex: "^(?:\\.\\.?/)+src/platform(?:/|$)",
+                regex: "^(?:\\.\\.?/)+packages/(?:server|infra)(?:/|$)",
                 message: "Browser tests serve the portable API routes, not the Workers.",
               },
             ],

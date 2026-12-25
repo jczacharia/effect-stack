@@ -139,17 +139,17 @@ One task, because half-moved code would need temporary imports between the root 
 - [ ] **Step 3: Move the files and create the package files.** Across packages, import `@app/domain/model`, without `.ts`.
 - [ ] **Step 4: Fix the paths that aren't imports**
 
-  | Where                        | Change                                                                                                                                                                       |
-  | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Website in the stack         | `rootDir` is `packages/web`, and `main` is `packages/server/src/edge.ts`, both absolute and built from `import.meta`                                                         |
-  | Website `memo`               | Paths count from `packages/web`. Keep `lockfile: true`, and add the edge and `worker.ts`. `domain` is hashed by the `workspaces: "auto"` default. Keep the root `patches/**` |
-  | `mise.toml`                  | `_.path` also lists `packages/infra/node_modules/.bin`, so `alchemy` is still a command                                                                                      |
-  | Root scripts                 | `dev` and `deploy` add `--config packages/infra/alchemy.run.ts`. `build` and `test:e2e*` use `bun run --cwd <package>`                                                       |
-  | `styles.css`, `index.html`   | `@source` and the entry script path                                                                                                                                          |
-  | `vite.config.ts`, Vitest     | The `@/` alias, `optimizeDeps.entries`, and the ignored `reference-repos/` path                                                                                              |
-  | `playwright.config.ts`       | Each preview server runs in `packages/web`. Results stay in `e2e/`                                                                                                           |
-  | `e2e/src/page.ts`            | `../../packages/web/public/_headers`                                                                                                                                         |
-  | `tasks/src/boundary.test.ts` | Folders only. Its rules change in Task 4                                                                                                                                     |
+  | Where                        | Change                                                                                                                                                                                                         |
+  | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | Website in the stack         | `rootDir` is `packages/web`, absolute and built from `import.meta`. `main` is `../server/src/edge.ts`, relative to it: Alchemy compares `main` between deploys, so an absolute path would redeploy per machine |
+  | Website `memo`               | Paths count from `packages/web`. Keep `lockfile: true`, and add the edge and `worker.ts`. `domain` is hashed by the `workspaces: "auto"` default. Keep the root `patches/**`                                   |
+  | `mise.toml`                  | `_.path` also lists `packages/infra/node_modules/.bin`, so `alchemy` is still a command                                                                                                                        |
+  | Root scripts                 | `dev` and `deploy` add `--config packages/infra/alchemy.run.ts`. `build` and `test:e2e*` use `bun run --cwd <package>`                                                                                         |
+  | `styles.css`, `index.html`   | `@source` and the entry script path                                                                                                                                                                            |
+  | `vite.config.ts`, Vitest     | The `@/` alias, `optimizeDeps.entries`, and the ignored `reference-repos/` path                                                                                                                                |
+  | `playwright.config.ts`       | Each preview server runs in `packages/web`. Results stay in `e2e/`                                                                                                                                             |
+  | `e2e/src/page.ts`            | `../../packages/web/public/_headers`                                                                                                                                                                           |
+  | `tasks/src/boundary.test.ts` | Folders only. Its rules change in Task 4                                                                                                                                                                       |
 
 - [ ] **Step 5: Verify, one after the other.** `mise run check` with the same number of tests or more; `mise run build`; `mise run test:e2e`. No file is left in `src/`.
 - [ ] **Step 6: Compare with Step 1** under `mise run dev`, once plain and once with `BASE_PATH=/app/` in the root `.env` (put the user's own `.env` back if there is one). State is written to the root `.alchemy/`. Editing a file in `packages/domain` reloads both the API and the page.

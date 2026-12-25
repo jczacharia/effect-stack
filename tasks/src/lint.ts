@@ -38,7 +38,7 @@ const noThrow = Rule.banStatement("ThrowStatement", {
     "Fail with a typed error: return yield* new NotFound({ id }), where NotFound is a Schema.TaggedError. For a bug that can't be handled, use Effect.die.",
 });
 
-// Only on in src/platform/cloudflare/, where the calls that can fail are.
+// Only on in packages/server and packages/infra, where the calls that can fail are.
 const noOrDie = Rule.banMember("Effect", "orDie", {
   message:
     "This hides a storage or SDK failure from callers. Map it to a Schema.TaggedError and list that error in the service contract.",
@@ -197,7 +197,7 @@ const checkColor = Effect.fnUntraced(function* (node: ESTree.Node, text: string)
   if (rawColor.test(text)) {
     yield* report(
       node,
-      "Use a semantic token from src/ui/styles.css, such as bg-card or text-muted-foreground, so the color follows the theme. If none fits, add one there for both light and dark.",
+      "Use a semantic token from packages/web/src/styles.css, such as bg-card or text-muted-foreground, so the color follows the theme. If none fits, add one there for both light and dark.",
     );
   }
 });

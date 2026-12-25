@@ -3,6 +3,8 @@
   "private": true,
   "workspaces": {
     "packages": [
+      "packages/*",
+      "e2e",
       "tasks"
     ],
     "catalog": {
@@ -36,46 +38,25 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "alchemy dev",
-    "deploy": "alchemy deploy",
-    "build": "vite build",
+    "dev": "alchemy dev --config packages/infra/alchemy.run.ts",
+    "deploy": "alchemy deploy --config packages/infra/alchemy.run.ts",
+    "build": "bun run --cwd packages/web build",
     "typecheck": "tsrs --noEmit && bun run --filter '*' typecheck",
     "lint": "oxlint --disable-nested-config --deny-warnings .",
     "format": "oxfmt --disable-nested-config .",
     "format:check": "oxfmt --disable-nested-config --check .",
     "test": "vitest run",
     "test:watch": "vitest --watch",
-    "test:e2e": "playwright test",
-    "test:e2e:install": "playwright install chromium webkit",
+    "test:e2e": "bun run --cwd e2e test:e2e",
+    "test:e2e:install": "bun run --cwd e2e test:e2e:install",
     "prepare": "effect-tsgo patch --tsrs --no-typescript"
   },
-  "dependencies": {
-    "@alchemy.run/cloudflare": "catalog:",
-    "@alchemy.run/frontend-frameworks": "catalog:",
-    "@effect/platform-bun": "catalog:",
-    "@fontsource-variable/inter": "catalog:",
-    "@fontsource/ibm-plex-mono": "catalog:",
-    "@tailwindcss/vite": "catalog:",
-    "alchemy": "catalog:",
-    "cn": "catalog:",
-    "effect": "catalog:",
-    "tailwindcss": "catalog:",
-    "tw-animate-css": "catalog:"
-  },
   "devDependencies": {
-    "@axe-core/playwright": "catalog:",
-    "@cloudflare/workers-types": "catalog:",
-    "@effect/platform-node": "catalog:",
     "@effect/tsgo": "catalog:",
-    "@effect/ui-devtools": "catalog:",
-    "@effect/vitest": "catalog:",
     "@enfect/oxlint": "catalog:",
-    "@playwright/test": "catalog:",
-    "@types/bun": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",
     "tsrs": "catalog:",
-    "vite": "catalog:",
     "vitest": "catalog:"
   },
   "overrides": {

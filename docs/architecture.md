@@ -10,7 +10,7 @@ Split a module when part of it has its own state, invariants, dependencies, or l
 
 A facade is fine when callers need one entry point. It should compose the pieces and join their results, and leave the business logic in the pieces.
 
-As the app grows, a domain gets `src/<domain>/` with its model, RPC contract, service, storage rules and tests. Its Cloudflare adapter goes in `src/platform/cloudflare/`, and shared HTTP routes in an `http` folder. In the UI, each route gets a component in the `pages` folder of `src/ui/`, in folders that mirror the URL. Pages never import the root app: a parent passes them props and maps their events to its own Messages.
+As the app grows, a domain gets `packages/domain/src/<domain>/` with its model, RPC contract, service, storage rules and tests. Its Cloudflare adapter goes in `packages/server/src/`, and shared HTTP routes in an `http` folder. In the UI, each route gets a component in the `pages` folder of `packages/web/src/`, in folders that mirror the URL. Pages never import the root app: a parent passes them props and maps their events to its own Messages.
 
 ```text
 Cloudflare host ──→ HTTP/application ──→ domain models + capability contracts
@@ -22,11 +22,11 @@ UI entry ──→ root ──→ pages ──→ shared components, queries, do
 
 ## Isolate platform code
 
-SDK bindings, database adapters, deployment declarations, native entry points, and runtime glue go under `platform/<provider>/`. Service contracts and business rules stay in their domains.
+SDK bindings, database adapters, deployment declarations, native entry points, and runtime glue go in `packages/server/` and `packages/infra/`. Service contracts and business rules stay in their domains.
 
-Platform code imports domains, never the reverse. Domain code doesn't touch platform modules, deployment libraries, or platform globals. `src/platform/boundary.test.ts` enforces this.
+Platform code imports domains, never the reverse. Domain code doesn't touch platform modules, deployment libraries, or platform globals. `tasks/src/boundary.test.ts` enforces this.
 
-Only move code into `platform/` if it actually depends on the platform. Portable logic that the platform happens to call stays in the domain. Skip wrappers that just rename SDK methods.
+Only move code into `packages/server/` or `packages/infra/` if it actually depends on the platform. Portable logic that the platform happens to call stays in the domain. Skip wrappers that just rename SDK methods.
 
 ## Services describe capabilities; layers build them
 

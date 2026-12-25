@@ -6,10 +6,10 @@ What to get right that no check can prove. [Tooling](tooling.md) lists what the 
 
 - The API is public on its workers.dev URL and through the Website. Add identity and authorization that cover both before exposing protected data.
 - Never put secrets, auth headers, payloads or personal data in logs or spans.
-- Bound every request body and test both sides of the limit. `RequestBounds` in `src/api.ts` does this for `/api/rpc`.
+- Bound every request body and test both sides of the limit. `RequestBounds` in `packages/domain/src/api.ts` does this for `/api/rpc`.
 - If the app accepts outbound URLs, guard against SSRF when validating and again right before sending: HTTPS only, no embedded credentials, no private or loopback destinations, and a clear policy for redirects and DNS.
 - Don't forward credentials or tracing headers to external hosts.
-- Loosen the CSP in `public/_headers` only for resources you load. `style-src 'unsafe-inline'` is a candidate for tightening.
+- Loosen the CSP in `packages/web/public/_headers` only for resources you load. `style-src 'unsafe-inline'` is a candidate for tightening.
 - Label the results of a simulated integration as simulated.
 
 ## What each check proves
@@ -23,6 +23,6 @@ What to get right that no check can prove. [Tooling](tooling.md) lists what the 
 
 CI runs the first three with no secrets, and never runs Alchemy.
 
-Pick test inputs a plausible wrong implementation would fail: both sides of a limit, interrupted writes, duplicate delivery, stale replies, overlapping reports. When you add a page or state to the UI, add it to the axe loop in `e2e/a11y.spec.ts`, and look at the screenshots in `test-results/` after a visual change.
+Pick test inputs a plausible wrong implementation would fail: both sides of a limit, interrupted writes, duplicate delivery, stale replies, overlapping reports. When you add a page or state to the UI, add it to the axe loop in `e2e/src/a11y.spec.ts`, and look at the screenshots in the `test-results/` folder of `e2e/` after a visual change.
 
 Under `mise run dev`, start with GET endpoints. Mutating calls can change data, schedule jobs, call paid AI, or reach other systems.

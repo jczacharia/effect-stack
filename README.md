@@ -12,32 +12,36 @@ mise run test:e2e:install && mise run test:e2e   # browser tests
 mise run dev
 ```
 
-`mise run dev` prints a Website URL. The UI is served there, and `/api/*` is forwarded to the API Worker, which also has its own workers.dev URL. `GET /api/health` returns `{ "name": "Project starter", "status": "ok" }`. `POST /api/rpc` serves the `AppRpcs` group from `src/rpc.ts`, which the UI calls through a typed client. Unknown API routes return a JSON 404.
+`mise run dev` prints a Website URL. The UI is served there, and `/api/*` is forwarded to the API Worker, which also has its own workers.dev URL. `GET /api/health` returns `{ "name": "Project starter", "status": "ok" }`. `POST /api/rpc` serves the `AppRpcs` group from `packages/domain/src/rpc.ts`, which the UI calls through a typed client. Unknown API routes return a JSON 404.
 
 ## Layout
 
 ```text
-alchemy.run.ts                   re-exports the platform stack
-src/
-  model.ts / service.ts          portable Schema and Effect service
-  rpc.ts / rpc.test.ts           shared RPC contract; client-server tests
-  api.ts / api.test.ts           routes, RPC request bounds, HTTP tests
-  platform/
-    boundary.test.ts             keeps platform imports out of domain code
-    cloudflare/{stack,api,edge,worker}.ts  resources, API Worker, forwarding
-                                 edge, settings every Worker shares
-  ui/
-    entry.ts                     mounts the app, provides the RPC client
-    api.ts / api.test.ts         typed RPC client and Command tests
-    App.ts                       root component: Model, Messages, Commands,
+packages/
+  domain/src/
+    model.ts / service.ts        portable Schema and Effect service
+    rpc.ts                       shared RPC contract
+    api.ts / api.test.ts         routes, RPC request bounds, HTTP tests
+  server/src/{api,edge,worker}.ts  API Worker, forwarding edge, settings every
+                                 Worker shares
+  web/
+    index.html / public/         page, favicon and headers
+    src/
+      entry.ts                   mounts the app, provides the RPC client
+      api.ts / api.test.ts       typed RPC client and Command tests
+      rpc.test.ts                client-server tests
+      App.ts                     root component: Model, Messages, Commands,
                                  update, view
-    App.story.test.ts / App.scene.test.ts  update and view tests
-    styles.css                   light/dark Tailwind theme
-    components/ui/               styled badge, bubble, button, empty, input,
+      App.story.test.ts / App.scene.test.ts  update and view tests
+      styles.css                 light/dark Tailwind theme
+      components/ui/             styled badge, bubble, button, empty, input,
                                  message, textarea, and Trace on
                                  effect/ui/kit
-    lib/utils.ts                 `cn` and `mergeClass` class helpers
-e2e/
+      lib/utils.ts               `cn` and `mergeClass` class helpers
+  infra/
+    alchemy.run.ts               re-exports the stack
+    src/stack.ts                 the Alchemy stack and its deploy settings
+e2e/src/
   *.spec.ts                      Playwright and axe tests of the built UI
   api.ts                         serves the real API routes to the page
   page.ts                        shared page checks (clean boot, CSP, focus)
@@ -48,7 +52,7 @@ reference-repos/                 read-only source of the pinned Effect and
                                  Alchemy versions, from `mise run sync-repos`
 ```
 
-Root files configure Bun, mise, Node.js, TypeScript (checked by tsrs), language servers for VS Code, Zed, Neovim, and Claude Code, Vite, Vitest with `@effect/vitest`, Playwright, Oxlint/Oxfmt, the Effect UI DevTools MCP server, and dependency patches.
+Root files configure Bun, mise, Node.js, TypeScript (checked by tsrs), language servers for VS Code, Zed, Neovim, and Claude Code, Vitest with `@effect/vitest`, Oxlint/Oxfmt, the Effect UI DevTools MCP server, and dependency patches. Vite is configured in `packages/web/vite.config.ts` and Playwright in `e2e/playwright.config.ts`. Each package has its own `package.json` and `tsconfig.json`.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run build` on pushes to `main` and on pull requests, then the Playwright suite in Chromium and WebKit in a separate `browser` job. It doesn't deploy and needs no secrets. The browser tests serve the UI with `vite preview` and answer `/api/*` with the real routes in the test process, so native Worker, D1, Durable Object, and AI behavior still needs checks under `mise run dev`.
 
@@ -56,10 +60,10 @@ GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run 
 
 1. Click **Use this template → Create a new repository** and pick the new repository's visibility.
 2. Decide on the product's domain names, who owns which data, how users authenticate, and whether you need D1, Durable Objects, or AI.
-3. Rename things: `name` in `package.json`, the `project-starter` stack name in `src/platform/cloudflare/stack.ts`, the app name in `src/platform/cloudflare/api.ts`, and the page title, description, theme colors, and content in `index.html` and `src/ui/`, plus `public/favicon.svg`. Resource names stick once deployed, so settle them before the first deploy.
+3. Rename things: `name` in `package.json`, the `project-starter` stack name in `packages/infra/src/stack.ts`, the app name in `packages/server/src/api.ts`, and the page title, description, theme colors, and content in `packages/web/index.html` and `packages/web/src/`, plus `packages/web/public/favicon.svg`. Resource names stick once deployed, so settle them before the first deploy.
 4. Run `mise trust && mise install`. It installs Bun, Node.js for Vitest, and the locked dependencies. Read the [tooling guide](docs/tooling.md) before upgrading dependencies.
 5. `reference-repos/` already holds the source of the pinned Effect and Alchemy versions, for you and your agents to read. The template copy leaves out the git history that updating it needs, so before your first `mise run sync-repos`, delete `reference-repos/` and commit. The command adds both again and makes its own commits.
-6. Replace the sample service and counter with your first real feature. Keep Cloudflare code in `src/platform/cloudflare/` and runtime boot in `src/ui/entry.ts`.
+6. Replace the sample service and counter with your first real feature. Keep Cloudflare code in `packages/server/src/` and `packages/infra/src/`, and runtime boot in `packages/web/src/entry.ts`.
 7. Add your product's invariants to `AGENTS.md`, rewrite this README, and run the [checks](docs/guardrails.md).
 
 A prompt for an agent: "Read AGENTS.md and docs/. Adapt this starter for an application that does [product description]. Keep the stack and boundaries. Build one useful vertical slice and verify it locally. Do not deploy."

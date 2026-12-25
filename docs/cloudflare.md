@@ -1,6 +1,6 @@
 # Cloudflare
 
-Infrastructure is declared with Alchemy v2. The stack is an Effect program in `src/platform/cloudflare/stack.ts`, and `alchemy.run.ts` re-exports it.
+Infrastructure is declared with Alchemy v2. The stack is an Effect program in `packages/infra/src/stack.ts`, and `packages/infra/alchemy.run.ts` re-exports it.
 
 ## Topology
 
@@ -19,7 +19,7 @@ edge.ts ── service binding ── Api Worker ◀── direct client (worker
 
 The edge only forwards requests; routing and business logic live in the API. Both Workers are public, so enforce authorization in the API, where both paths arrive.
 
-Settings that every Worker shares are in `src/platform/cloudflare/worker.ts`, with what is and isn't verified about them.
+Settings that every Worker shares are in `packages/server/src/worker.ts`, with what is and isn't verified about them.
 
 ## Telemetry
 
@@ -36,7 +36,7 @@ Worker and Durable Object declarations run in two phases:
 | Outer Effect: plan time / cold start | Declaring bindings and namespaces, choosing resources, building layers                              |
 | Returned handler / instance Effect   | Storage operations, raw AI binding calls, durable callbacks, request headers, runtime-bound methods |
 
-Plan time runs under Bun and imports everything reachable from `alchemy.run.ts`. A module that loads `cloudflare:*` at the top level breaks that, so acquire native capabilities inside the runtime phase.
+Plan time runs under Bun and imports everything reachable from `packages/infra/alchemy.run.ts`. A module that loads `cloudflare:*` at the top level breaks that, so acquire native capabilities inside the runtime phase.
 
 A D1 adapter can grab its database binding in the outer Effect and return a layer that requires `Alchemy.RuntimeContext`. Provide that layer per request or per instance, where the context exists. The service methods capture the context, so callers get a portable capability.
 
@@ -60,7 +60,7 @@ When the product needs protected data, pick an authentication scheme. Don't assu
 
 Turn verified identity into a platform-independent, request-scoped service and check authorization inside application operations. Treat a missing identity as unauthenticated. Knowing who someone is and deciding what they can do are separate jobs.
 
-`public/_headers` sets the CSP for static assets. Set security headers for API responses in the API itself. Keep the deployed CSP strict even if the dev server needs something looser.
+`packages/web/public/_headers` sets the CSP for static assets. Set security headers for API responses in the API itself. Keep the deployed CSP strict even if the dev server needs something looser.
 
 ## Adding persistence and durable work
 
@@ -72,6 +72,6 @@ Turn verified identity into a platform-independent, request-scoped service and c
 
 ## Optional: SSR and prerendering
 
-The Website serves a client-rendered Effect UI app from static assets. Effect UI can also render on the server: `HtmlServer` renders a component to HTML, `effect/ui/html/HtmlServerVite` serves pages from a Vite build, and the client entry hydrates what the server rendered with `HtmlHydrate` instead of mounting with `BrowserHost`. See the server rendering guide in `node_modules/effect/ai-docs/src/90_ui/09_server/` (`10_server-rendering.ts`, `20_hydration.ts`), and the source in `reference-repos/effect/packages/effect/src/ui/`.
+The Website serves a client-rendered Effect UI app from static assets. Effect UI can also render on the server: `HtmlServer` renders a component to HTML, `effect/ui/html/HtmlServerVite` serves pages from a Vite build, and the client entry hydrates what the server rendered with `HtmlHydrate` instead of mounting with `BrowserHost`. See the server rendering guide in `packages/web/node_modules/effect/ai-docs/src/90_ui/09_server/` (`10_server-rendering.ts`, `20_hydration.ts`), and the source in `reference-repos/effect/packages/effect/src/ui/`.
 
 This is a variant, not the default. Prerendered pages can still ship as assets. Rendering at request time needs the Website Worker to run the server bundle for page requests instead of only forwarding `/api/*`, which changes `edge.ts` and `runWorkerFirst` and adds hydration checks. Plan it as its own change.

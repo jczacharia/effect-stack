@@ -20,7 +20,7 @@ const documents = [
 const links = /\]\((?!https?:|#)([^)#\s]+)/g;
 // `src/api.ts`, `tasks/`: a path from the repo root, without globs or placeholders.
 const paths =
-  /`((?:src|tasks|e2e|docs|public|patches|reference-repos|node_modules|\.claude|\.vscode|\.github)\/[\w./@-]*)`/g;
+  /`((?:src|packages|tasks|e2e|docs|public|patches|reference-repos|node_modules|\.claude|\.vscode|\.github)\/[\w./@-]*)`/g;
 
 const capture = (text: string, pattern: RegExp) =>
   Array.fromIterable(text.matchAll(pattern)).flatMap(([, found]) => (found ? [found] : []));

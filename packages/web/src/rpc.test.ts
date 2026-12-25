@@ -3,15 +3,15 @@ import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
-import { apiRoutes } from "./api.ts";
-import { GreetingName } from "./model.ts";
-import { AppInfo } from "./service.ts";
-import { AppClient } from "./ui/api.ts";
+import { apiRoutes } from "@app/domain/api";
+import { GreetingName } from "@app/domain/model";
+import { AppInfo } from "@app/domain/service";
+import { AppClient } from "./api.ts";
 
-/** Gives a test double the full `fetch` shape, including Bun's `preconnect`. */
+/** Types a test double as `fetch`. */
 const fakeFetch = (
   f: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
-): typeof globalThis.fetch => Object.assign(f, { preconnect: globalThis.fetch.preconnect });
+): typeof globalThis.fetch => f;
 
 // The real API routes and the real typed UI client, joined in memory.
 const greet = (name: string) =>

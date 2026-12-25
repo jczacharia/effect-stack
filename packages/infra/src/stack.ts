@@ -5,8 +5,9 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import Api from "./api.ts";
-import { compatibility, logs } from "./worker.ts";
+import Api from "@app/server/api";
+import type { EdgeEnv } from "@app/server/edge";
+import { compatibility, logs } from "@app/server/worker";
 
 /** A path prefix with leading and trailing slashes, like `/` or `/my-app/`. */
 const BasePath = Schema.String.check(
@@ -58,18 +59,25 @@ export const DeployConfig = Config.all({
 const { stackName, basePath, prodRoute } = Effect.runSync(DeployConfig);
 
 export const App = Cloudflare.Website.Vite("App", {
-  main: "src/platform/cloudflare/edge.ts",
+  // Absolute, so it doesn't depend on the folder Alchemy runs from.
+  rootDir: `${import.meta.dirname}/../../web`,
+  // Relative to rootDir. Alchemy compares this text with the last deploy's, so an absolute path
+  // would redeploy the Website from every other machine or folder.
+  main: "../server/src/edge.ts",
+  // Paths count from rootDir. Alchemy also hashes each package the build imports from.
   // `include` turns lockfile hashing off unless it is asked for.
   memo: {
     include: [
       "src/**",
       "public/**",
-      "patches/**",
       "index.html",
       "package.json",
       "tsconfig.json",
-      "tsconfig.base.json",
       "vite.config.ts",
+      "../server/src/edge.ts",
+      "../server/src/worker.ts",
+      "../../patches/**",
+      "../../tsconfig.base.json",
     ],
     lockfile: true,
   },
@@ -93,7 +101,10 @@ export const App = Cloudflare.Website.Vite("App", {
   },
 });
 
-export type AppEnv = Cloudflare.InferEnv<typeof App>;
+/** Compiles only if the Website binds everything the edge reads. */
+type Satisfies<Expected, Actual extends Expected> = Actual;
+
+export type AppEnv = Satisfies<EdgeEnv, Cloudflare.InferEnv<typeof App>>;
 
 const state = Layer.unwrap(
   Effect.gen(function* () {

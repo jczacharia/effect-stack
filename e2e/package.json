@@ -1,0 +1,18 @@
+{
+  "name": "@app/e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium webkit",
+    "typecheck": "tsrs --noEmit"
+  },
+  "devDependencies": {
+    "@app/domain": "workspace:*",
+    "@app/web": "workspace:*",
+    "@axe-core/playwright": "catalog:",
+    "@playwright/test": "catalog:",
+    "@types/bun": "catalog:",
+    "effect": "catalog:"
+  }
+}

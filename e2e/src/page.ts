@@ -2,12 +2,15 @@ import { readFileSync } from "node:fs";
 import { type Locator, type Page, expect } from "@playwright/test";
 
 /**
- * Headers that `public/_headers` gives every path (`/*`), such as the CSP.
+ * Headers that `packages/web/public/_headers` gives every path (`/*`), such as the CSP.
  * `vite preview` doesn't read that file, so `applySiteHeaders` adds them, and
  * the app is tested under the policy it ships with.
  */
 const siteHeaders = (() => {
-  const lines = readFileSync(new URL("../public/_headers", import.meta.url), "utf8").split("\n");
+  const lines = readFileSync(
+    new URL("../../packages/web/public/_headers", import.meta.url),
+    "utf8",
+  ).split("\n");
   const headers: Record<string, string> = {};
   let inSiteBlock = false;
   for (const line of lines) {
@@ -24,7 +27,7 @@ const siteHeaders = (() => {
   return headers;
 })();
 
-/** Serves documents with the headers from `public/_headers`. Register before `serveApi`. */
+/** Serves documents with the headers from `packages/web/public/_headers`. Register before `serveApi`. */
 export const applySiteHeaders = async (page: Page) => {
   expect(siteHeaders["content-security-policy"]).toBeDefined();
   await page.route("**/*", async (route) => {

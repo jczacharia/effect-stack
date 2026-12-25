@@ -43,34 +43,20 @@ const PackageManifest = Schema.fromJsonString(
 
 /** Every workspace package, by folder, with the `@app` packages it may depend on. */
 const allowedAppDependencies: Record<string, ReadonlyArray<string>> = {
+  "packages/domain": [],
+  "packages/server": ["@app/domain"],
+  "packages/web": ["@app/domain"],
+  "packages/infra": ["@app/server", "@app/web"],
+  e2e: ["@app/domain", "@app/web"],
   tasks: [],
 };
 
+/** The only packages that may use Alchemy, Cloudflare or agents. A new package may not. */
+const platformUsers = ["packages/server", "packages/infra"];
+const platformPackage = /^(alchemy|agents|@alchemy\.run\/.+|@cloudflare\/.+)$/;
+
 // Everything at the root can be imported from every package, so only tools belong there.
 const rootPackages = ["@effect/tsgo", "@enfect/oxlint", "oxfmt", "oxlint", "tsrs", "vitest"];
-
-// Temporary: the app is still at the root. Remove this list when it moves into packages.
-const appAtRoot = [
-  "@alchemy.run/cloudflare",
-  "@alchemy.run/frontend-frameworks",
-  "@axe-core/playwright",
-  "@cloudflare/workers-types",
-  "@effect/platform-bun",
-  "@effect/platform-node",
-  "@effect/ui-devtools",
-  "@effect/vitest",
-  "@fontsource-variable/inter",
-  "@fontsource/ibm-plex-mono",
-  "@playwright/test",
-  "@tailwindcss/vite",
-  "@types/bun",
-  "alchemy",
-  "cn",
-  "effect",
-  "tailwindcss",
-  "tw-animate-css",
-  "vite",
-];
 
 const Vendored = Schema.fromJsonString(Schema.Struct({ version: Schema.String }));
 
@@ -84,8 +70,21 @@ const load = Effect.gen(function* () {
     manifest.overrides,
     (found) => !Equal.equals(found, "catalog:"),
   );
-  const packages = yield* Effect.forEach(
+  // `packages/*` stands for every folder in packages/.
+  const folders = yield* Effect.forEach(
     manifest.workspaces.packages,
+    Effect.fnUntraced(function* (entry) {
+      if (!entry.endsWith("/*")) {
+        return [entry];
+      }
+      const parent = entry.slice(0, -2);
+      const names = yield* fs.readDirectory(parent);
+      return names.map((name) => `${parent}/${name}`);
+    }),
+    { concurrency: 1 },
+  );
+  const packages = yield* Effect.forEach(
+    Array.flatten(folders),
     Effect.fnUntraced(function* (folder) {
       const written = yield* fs.readFileString(`${folder}/package.json`);
       const found = yield* Schema.decodeEffect(PackageManifest)(written);
@@ -133,9 +132,9 @@ layer(NodeServices.layer)("dependencies", (it) => {
 
   it.effect("know every workspace package, and name it after its folder", () =>
     Effect.gen(function* () {
-      const { manifest, packages } = yield* load;
+      const { packages } = yield* load;
       assert.deepStrictEqual(
-        manifest.workspaces.packages.toSorted(),
+        packages.map(({ folder }) => folder).toSorted(),
         Record.keys(allowedAppDependencies).toSorted(),
         "List every workspace package in both package.json and allowedAppDependencies.",
       );
@@ -200,6 +199,18 @@ layer(NodeServices.layer)("dependencies", (it) => {
     }),
   );
 
+  it.effect("keep code out of the root", () =>
+    Effect.gen(function* () {
+      const { fs } = yield* load;
+      const entries = yield* fs.readDirectory(".");
+      const misplaced = entries.filter(
+        (entry) =>
+          Equal.equals(entry, "src") || (entry.endsWith(".ts") && !entry.endsWith(".config.ts")),
+      );
+      assert.deepStrictEqual(misplaced, [], `Move into a package: ${misplaced}`);
+    }),
+  );
+
   it.effect("only join packages that may depend on each other", () =>
     Effect.gen(function* () {
       const { packages } = yield* load;
@@ -213,11 +224,39 @@ layer(NodeServices.layer)("dependencies", (it) => {
     }),
   );
 
+  it.effect("keep the platform in the packages that may use it", () =>
+    Effect.gen(function* () {
+      const { packages } = yield* load;
+      const forbidden = packages
+        .filter(({ folder }) => !platformUsers.includes(folder))
+        .flatMap(({ folder, ...listed }) =>
+          Record.keys({
+            ...listed.dependencies,
+            ...listed.devDependencies,
+            ...listed.peerDependencies,
+            ...listed.optionalDependencies,
+          })
+            .filter((name) => platformPackage.test(name))
+            .map((name) => `${folder}: ${name}`),
+        );
+      assert.deepStrictEqual(
+        forbidden,
+        [],
+        forbidden
+          .map(
+            (found) =>
+              `${found} is a platform package. Put the code that needs it in packages/server, or in packages/infra if it declares resources.`,
+          )
+          .join("\n"),
+      );
+    }),
+  );
+
   it.effect("put only tools at the root", () =>
     Effect.gen(function* () {
       const { manifest } = yield* load;
       const written = Record.keys({ ...manifest.dependencies, ...manifest.devDependencies });
-      const extra = written.filter((name) => ![...rootPackages, ...appAtRoot].includes(name));
+      const extra = written.filter((name) => !rootPackages.includes(name));
       assert.deepStrictEqual(
         extra,
         [],
@@ -227,6 +266,11 @@ layer(NodeServices.layer)("dependencies", (it) => {
               `Add ${name} to the package that uses it. Everything at the root can be imported from every package.`,
           )
           .join("\n"),
+      );
+      assert.deepStrictEqual(manifest.dependencies, {});
+      assert.deepStrictEqual(
+        Record.keys(manifest.devDependencies).toSorted(),
+        rootPackages.toSorted(),
       );
     }),
   );

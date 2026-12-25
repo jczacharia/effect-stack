@@ -1,8 +1,8 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
-import { AppInfo } from "../../service.ts";
-import { apiRoutes } from "../../api.ts";
+import { AppInfo } from "@app/domain/service";
+import { apiRoutes } from "@app/domain/api";
 import { compatibility, logs } from "./worker.ts";
 
 export default class Api extends Cloudflare.Worker<Api>()(

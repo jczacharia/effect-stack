@@ -4,7 +4,7 @@ import * as Layer from "effect/Layer";
 import * as RpcClient from "effect/rpc/RpcClient";
 import type * as RpcClientError from "effect/rpc/RpcClientError";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
-import { AppRpcs, RPC_PATH } from "../rpc.ts";
+import { AppRpcs, RPC_PATH } from "@app/domain/rpc";
 
 /** The typed client for the API's RPC procedures. */
 export class AppClient extends Context.Service<

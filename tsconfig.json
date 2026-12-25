@@ -1,18 +1,10 @@
 {
   "$schema": "https://raw.githubusercontent.com/Effect-TS/language-service/refs/heads/main/schema.json",
+  // Only the root's own config files. Every package has its own tsconfig.json.
   "extends": "./tsconfig.base.json",
   "compilerOptions": {
-    "lib": ["ESNext", "DOM"],
-    "paths": { "@/*": ["./src/ui/*"] },
-    "types": ["@cloudflare/workers-types", "bun", "vite/client"]
+    "lib": ["ESNext"],
+    "types": []
   },
-  "include": [
-    "src/**/*.ts",
-    "e2e/**/*.ts",
-    "alchemy.run.ts",
-    "playwright.config.ts",
-    "oxlint.config.ts",
-    "vite.config.ts",
-    "vitest.config.ts"
-  ]
+  "include": ["oxlint.config.ts", "vitest.config.ts"]
 }

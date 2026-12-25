@@ -9,18 +9,18 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as TestClock from "effect/testing/TestClock";
-import { apiRoutes } from "../api.ts";
-import { GreetingName } from "../model.ts";
-import { AppInfo } from "../service.ts";
+import { apiRoutes } from "@app/domain/api";
+import { GreetingName } from "@app/domain/model";
+import { AppInfo } from "@app/domain/service";
 import { AppClient } from "./api.ts";
 import { AppMessage, FetchGreeting, GreetingFailure } from "./App.ts";
 
 const ada = GreetingName.make("Ada");
 
-/** Gives a test double the full `fetch` shape, including Bun's `preconnect`. */
+/** Types a test double as `fetch`. */
 const fakeFetch = (
   f: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>,
-): typeof globalThis.fetch => Object.assign(f, { preconnect: globalThis.fetch.preconnect });
+): typeof globalThis.fetch => f;
 
 /** The real API routes, served in memory with the given AppInfo. */
 const serveApi = (info: Layer.Layer<AppInfo>) =>

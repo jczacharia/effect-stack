@@ -44,7 +44,7 @@ jobs:
 
   # Playwright against `vite preview` builds of the UI (one at `/`, one under
   # BASE_PATH=/app/). The specs answer `/api/*` in the test process with the
-  # real routes from src/api.ts, so this job runs no Worker and no Alchemy.
+  # real routes from packages/domain/src/api.ts, so this job runs no Worker and no Alchemy.
   browser:
     needs: check
     runs-on: ubuntu-latest
@@ -76,7 +76,7 @@ jobs:
         with:
           name: browser-test-results
           path: |
-            test-results/
-            playwright-report/
+            e2e/test-results/
+            e2e/playwright-report/
           if-no-files-found: ignore
           retention-days: 7

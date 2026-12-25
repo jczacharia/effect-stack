@@ -49,34 +49,38 @@
         "allowedExperimentalApis": ["@effect/ui-devtools"],
         "overrides": [
           {
-            "include": ["src/ui/**/*.ts"],
+            "include": ["packages/web/src/**/*.ts"],
             "options": { "allowedExperimentalApis": ["effect/ui", "@effect/ui-devtools"] }
           },
           {
-            "include": ["src/ui/**/command.ts", "src/platform/cloudflare/api.ts"],
+            "include": ["packages/web/src/**/command.ts", "packages/server/src/api.ts"],
             "options": { "allowedUnstableApis": ["effect/http"] }
           },
           {
-            "include": ["src/rpc.ts"],
+            "include": ["packages/domain/src/rpc.ts"],
             "options": { "allowedUnstableApis": ["effect/rpc"] }
           },
           {
-            "include": ["src/api.ts", "src/ui/api.ts"],
+            "include": ["packages/domain/src/api.ts", "packages/web/src/api.ts"],
             "options": { "allowedUnstableApis": ["effect/http", "effect/rpc"] }
           },
           {
-            "include": ["e2e/api.ts"],
+            "include": ["e2e/src/api.ts"],
             "options": { "allowedUnstableApis": ["effect/http"] }
           },
           {
-            "include": ["src/**/*.test.ts"],
+            "include": ["packages/*/src/**/*.test.ts"],
             "options": {
               "allowedExperimentalApis": ["effect/ui"],
               "allowedUnstableApis": ["@effect/vitest"]
             }
           },
           {
-            "include": ["src/api.test.ts", "src/rpc.test.ts", "src/ui/api.test.ts"],
+            "include": [
+              "packages/domain/src/api.test.ts",
+              "packages/web/src/rpc.test.ts",
+              "packages/web/src/api.test.ts"
+            ],
             "options": { "allowedUnstableApis": ["effect/http", "effect/rpc", "@effect/vitest"] }
           },
           {
@@ -111,17 +115,17 @@
           },
           // Playwright and build configs run outside Effect.
           {
-            "include": ["e2e/**/*.ts", "*.config.ts"],
+            "include": ["e2e/**/*.ts", "*.config.ts", "packages/*/*.config.ts"],
             "options": { "diagnosticSeverity": { "nodeBuiltinImport": "off", "processEnv": "off" } }
           },
           // Starter code that predates these rules. Remove a file when you rewrite it.
           {
             "include": [
-              "src/api.ts",
-              "src/api.test.ts",
-              "src/rpc.test.ts",
-              "src/platform/boundary.test.ts",
-              "src/ui/api.test.ts"
+              "packages/domain/src/api.ts",
+              "packages/domain/src/api.test.ts",
+              "packages/web/src/rpc.test.ts",
+              "tasks/src/boundary.test.ts",
+              "packages/web/src/api.test.ts"
             ],
             "options": {
               "diagnosticSeverity": {

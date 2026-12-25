@@ -2,10 +2,10 @@ import type { Page, Route } from "@playwright/test";
 import * as Effect from "effect/Effect";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
-import { apiRoutes } from "../src/api.ts";
-import { Info } from "../src/model.ts";
-import { RPC_PATH } from "../src/rpc.ts";
-import { AppInfo } from "../src/service.ts";
+import { apiRoutes } from "@app/domain/api";
+import { Info } from "@app/domain/model";
+import { RPC_PATH } from "@app/domain/rpc";
+import { AppInfo } from "@app/domain/service";
 
 /** The app name the test API reports, distinct from production's so the UI visibly shows it. */
 export const TEST_APP_NAME = "Browser test app";
@@ -19,9 +19,9 @@ export type ServeApiOptions = Readonly<{
 
 /**
  * Answers the page's `<base>api/*` requests with the real `apiRoutes` from
- * `src/api.ts`, run in the test process, so request bounds, RPC decoding,
+ * `packages/domain/src/api.ts`, run in the test process, so request bounds, RPC decoding,
  * typed failures, and headers are the shipped ones. Like the Website edge
- * (`src/platform/cloudflare/edge.ts`), it strips the base path first.
+ * (`packages/server/src/edge.ts`), it strips the base path first.
  *
  * Returns the paths the page requested, in order.
  */
