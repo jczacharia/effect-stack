@@ -8,7 +8,8 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Stream from "effect/Stream";
 import type { Repo } from "./repos.ts";
-import { CommandFailed, DirtyTree, UnknownSubtree, Vendor } from "./vendor.ts";
+import { CommandFailed, DirtyTree } from "./shell.ts";
+import { UnknownSubtree, Vendor } from "./vendor.ts";
 
 // Git sets GIT_DIR and friends in some hooks and in `git rebase -x`, and they override `cwd`.
 // Without this, the tests would write to the developer's own repository.
@@ -107,6 +108,25 @@ layer(NodeServices.layer)("Vendor", (it) => {
       yield* sync(project, repo);
       const content = yield* read(project, "reference-repos/up/file.txt");
       assert.strictEqual(content, "two");
+    }),
+  );
+
+  // Any other fetch in the repo, such as an editor's autofetch, replaces FETCH_HEAD at any moment.
+  // A sync that read it once merged the wrong commit and undid our own. A directory in its place
+  // makes every use of it fail.
+  it.effect("never uses FETCH_HEAD", () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const { project, repo } = yield* fixture;
+      yield* fs.makeDirectory(path.join(project, ".git/FETCH_HEAD"));
+      yield* sync(project, repo);
+      yield* commitFile(project, "package.json", manifest("2.0.0"));
+      yield* sync(project, repo);
+      const content = yield* read(project, "reference-repos/up/file.txt");
+      assert.strictEqual(content, "two");
+      const refs = yield* git(project, "for-each-ref", "--format=%(refname)");
+      assert.strictEqual(refs, "refs/heads/main");
     }),
   );
 

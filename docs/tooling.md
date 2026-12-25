@@ -54,9 +54,10 @@ The Effect UI DevTools MCP server (`effect-ui` in `.mcp.json`) runs with `mise r
 
 ## Upgrading
 
-- Change versions, run `bun install`, commit, then run `mise run sync-repos`. It copies the pinned source into `reference-repos/` and commits.
+- `mise run update` moves every dependency and override to its latest version and commits, copies the matching source into `reference-repos/`, then runs the checks. The commits stay local, and are there even if the checks fail, so fix what broke before you push.
+- To choose a version yourself, change it in `package.json`, and in `overrides` if it is there too. Run `bun install`, commit, then run `mise run sync-repos`.
 - Move `tsrs` and `@effect/tsgo` together: each `@effect/tsgo` release supports specific tsrs versions. `bun install` must print `Patched tsrs` or `tsrs skipped because its hash matches the replacement`. Then restart your editor's language server.
-- `@enfect/oxlint` depends on an older exact Effect version, so the `overrides` keep a single one. The `workerd` override is newer than the build Alchemy pins. Check whether both are still needed, and try both Workers under `mise run dev`.
+- `@enfect/oxlint` depends on an older exact Effect version, so the `overrides` keep a single one. The `workerd` override is newer than the build Alchemy pins. Check whether both are still needed. `mise run check` starts no Worker, so try both under `mise run dev`.
 - After a Playwright upgrade, run `mise run test:e2e:install`.
 - Patches: `mise run patch <package>`, then `mise run patch:commit <package>`, and explain it in [patches/README.md](../patches/README.md). A clean install doesn't prove a DevTools patch works; try it in a browser under `mise run dev`.
 

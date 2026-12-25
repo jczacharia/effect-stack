@@ -6,40 +6,10 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Path from "effect/Path";
 import type * as PlatformError from "effect/PlatformError";
-import * as ChildProcess from "effect/process/ChildProcess";
-import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as Schema from "effect/Schema";
-import * as Stream from "effect/Stream";
 import { type PinError, readPin } from "./pins.ts";
 import type { Repo } from "./repos.ts";
-
-/** A command exited with a non-zero code. */
-// The brand keeps TypeScript from accepting another error class with the same fields.
-export class CommandFailed extends Schema.TaggedError<
-  CommandFailed,
-  { readonly brand: unique symbol }
->()("CommandFailed", { command: Schema.String, exitCode: Schema.Int }) {
-  override get message() {
-    return `\`${this.command}\` exited with code ${this.exitCode}`;
-  }
-  // The command line shows this text instead of logging the error with its stack.
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
-
-/** Tracked files have uncommitted changes. */
-export class DirtyTree extends Schema.TaggedError<DirtyTree, { readonly brand: unique symbol }>()(
-  "DirtyTree",
-  {},
-) {
-  override get message() {
-    return "Commit or stash your changes first. git subtree makes its own commits and needs a clean tree.";
-  }
-  override get [CliError.userMessage]() {
-    return this.message;
-  }
-}
+import { type CommandFailed, type DirtyTree, makeShell } from "./shell.ts";
 
 /** The directory exists, but this history doesn't record `git subtree` adding it. */
 export class UnknownSubtree extends Schema.TaggedError<
@@ -77,59 +47,21 @@ export class Vendor extends Context.Service<
         // Taken once, when the layer is built, so `sync` itself requires nothing.
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
-
-        const checkExit = Effect.fnUntraced(function* (
-          args: ReadonlyArray<string>,
-          exitCode: number,
-        ) {
-          if (!Equal.equals(exitCode, 0)) {
-            return yield* new CommandFailed({ command: `git ${args.join(" ")}`, exitCode });
-          }
-        });
-
-        // Runs git and returns what it printed.
-        // Not `spawner.string`: that ignores the exit code, so a failed command would look like no output.
-        const query = Effect.fnUntraced(function* (
-          cwd: string | undefined,
-          args: ReadonlyArray<string>,
-        ) {
-          const command = ChildProcess.make("git", args, { cwd, stderr: "inherit" });
-          const handle = yield* spawner.spawn(command);
-          const output = yield* Stream.mkString(Stream.decodeText(handle.stdout));
-          const exitCode = yield* handle.exitCode;
-          yield* checkExit(args, exitCode);
-          return output.trim();
-        }, Effect.scoped); // the scope cleans up the child process
-
-        // Runs git with its input and output connected to the user's terminal.
-        const run = Effect.fnUntraced(function* (cwd: string, args: ReadonlyArray<string>) {
-          const command = ChildProcess.make("git", args, {
-            cwd,
-            stdin: "inherit",
-            stdout: "inherit",
-            stderr: "inherit",
-          });
-          const exitCode = yield* spawner.exitCode(command);
-          yield* checkExit(args, exitCode);
-        });
+        const shell = yield* makeShell;
 
         const sync = Effect.fn("Vendor.sync")(function* (repo: Repo) {
-          const root = yield* query(options?.cwd, ["rev-parse", "--show-toplevel"]);
+          const root = yield* shell.findRoot(options?.cwd);
           const manifest = yield* fs.readFileString(path.join(root, "package.json"));
           const version = yield* readPin(manifest, repo.package);
           const tag = `${repo.tagPrefix}${version}`;
 
           // Both checks come before git writes anything.
-          const changes = yield* query(root, ["status", "--porcelain", "--untracked-files=no"]);
-          if (!Equal.equals(changes, "")) {
-            return yield* new DirtyTree();
-          }
+          yield* shell.requireCleanTree(root);
           const prefix = `reference-repos/${repo.name}`;
           const exists = yield* fs.exists(path.join(root, prefix));
           if (exists) {
             // `git subtree add` records this line in its commit message, and `pull` relies on it.
-            const added = yield* query(root, [
+            const added = yield* shell.query(root, "git", [
               "log",
               "-1",
               "--format=%H",
@@ -140,16 +72,34 @@ export class Vendor extends Context.Service<
             }
           }
 
-          // git subtree makes no commit when the prefix is already at the tag.
-          yield* run(root, [
-            "subtree",
-            exists ? "pull" : "add",
-            `--prefix=${prefix}`,
+          // Not `git subtree pull <url> <tag>`: it reads the commit back from .git/FETCH_HEAD, which
+          // any other fetch in this repo can replace first, such as an editor's autofetch. It then
+          // merges the wrong commit and can undo ours. A ref of our own can't be replaced.
+          const ref = `refs/sync-repos/${repo.name}`;
+          yield* shell.run(root, "git", [
+            "fetch",
+            "--no-tags",
+            "--no-write-fetch-head",
             repo.url,
-            tag,
+            `+refs/tags/${tag}:${ref}`, // `+` overwrites a ref left by an interrupted sync
+          ]);
+          // `^{commit}` turns an annotated tag into the commit it points at.
+          const commit = yield* shell.query(root, "git", [
+            "rev-parse",
+            "--verify",
+            `${ref}^{commit}`,
+          ]);
+          yield* shell.run(root, "git", ["update-ref", "-d", ref]);
+
+          // git subtree makes no commit when the prefix is already at this one.
+          yield* shell.run(root, "git", [
+            "subtree",
+            exists ? "merge" : "add",
+            `--prefix=${prefix}`,
             "--squash",
             "-m",
             `Sync ${prefix} to ${tag}`,
+            commit,
           ]);
         });
 

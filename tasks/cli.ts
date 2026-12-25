@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import * as ChildProcess from "effect/process/ChildProcess";
 import { serve } from "./relay.ts";
 import { repos } from "./repos.ts";
+import { Updater } from "./update.ts";
 import { Vendor } from "./vendor.ts";
 
 const repoNames = repos.map((repo) => repo.name);
@@ -39,6 +40,20 @@ const syncRepos = Command.make(
   ]),
 );
 
+const update = Command.make(
+  "update",
+  {},
+  Effect.fn("Cli.update")(function* () {
+    const updater = yield* Updater;
+    yield* updater.update;
+  }),
+).pipe(
+  Command.withDescription("Move every dependency to its latest version and commit"),
+  Command.withExamples([
+    { command: "mise run update", description: "Update, sync reference-repos/, then check" },
+  ]),
+);
+
 const lsp = Command.make(
   "lsp",
   {},
@@ -53,5 +68,5 @@ const lsp = Command.make(
 
 export const cli = Command.make("tasks").pipe(
   Command.withDescription("Tasks for working on this repository"),
-  Command.withSubcommands([syncRepos, lsp]),
+  Command.withSubcommands([update, syncRepos, lsp]),
 );

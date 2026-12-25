@@ -11,13 +11,15 @@ import * as Runtime from "effect/Runtime";
 import * as TestConsole from "effect/testing/TestConsole";
 import { cli } from "./cli.ts";
 import { repos } from "./repos.ts";
-import { CommandFailed, Vendor } from "./vendor.ts";
+import { CommandFailed } from "./shell.ts";
+import { Updater } from "./update.ts";
+import { Vendor } from "./vendor.ts";
 
 const run = Command.runWith(cli, { version: "0.0.0" });
 
 const failure = new CommandFailed({ command: "git subtree add", exitCode: 1 });
 
-// A Vendor that writes each repo's name into `synced` instead of running git.
+// Writes each repo's name into `synced` instead of running git, and "dependencies" for an update.
 const recordingVendor = (synced: Ref.Ref<ReadonlyArray<string>>, failOn?: string) => {
   const sync = Effect.fnUntraced(function* (repo: { readonly name: string }) {
     yield* Ref.update(synced, Array.append(repo.name));
@@ -27,7 +29,11 @@ const recordingVendor = (synced: Ref.Ref<ReadonlyArray<string>>, failOn?: string
       return yield* failure;
     }
   });
-  return Layer.succeed(Vendor, Vendor.of({ sync }));
+  const update = Ref.update(synced, Array.append("dependencies"));
+  return Layer.merge(
+    Layer.succeed(Vendor, Vendor.of({ sync })),
+    Layer.succeed(Updater, Updater.of({ update })),
+  );
 };
 
 // Runs the command line and returns the names it synced.
@@ -35,6 +41,16 @@ const syncedBy = Effect.fnUntraced(function* (args: ReadonlyArray<string>) {
   const synced = yield* Ref.make<ReadonlyArray<string>>([]);
   yield* run(args).pipe(Effect.provide(recordingVendor(synced)));
   return yield* Ref.get(synced);
+});
+
+layer(NodeServices.layer)("tasks update", (it) => {
+  // mise runs sync-repos next, in a new process that uses the packages just installed.
+  it.effect("updates the dependencies and leaves the repos to sync-repos", () =>
+    Effect.gen(function* () {
+      const synced = yield* syncedBy(["update"]);
+      assert.deepStrictEqual(synced, ["dependencies"]);
+    }),
+  );
 });
 
 layer(NodeServices.layer)("tasks sync-repos", (it) => {
