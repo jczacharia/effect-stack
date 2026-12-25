@@ -42,7 +42,7 @@
 | `tasks/pins.ts`                                                | Read an exact version from `package.json` | 3    |
 | `tasks/vendor.ts`                                              | `Vendor` service: runs git                | 4    |
 | `tasks/cli.ts`, `tasks/main.ts`                                | Arguments and help; process entry point   | 5    |
-| `.oxfmtrc.json`, `oxlint.config.ts`, `tsconfig.json`, others   | Ignore `repos/`, include `tasks/`         | 2, 3 |
+| `oxfmt.config.ts`, `oxlint.config.ts`, `tsconfig.json`, others | Ignore `repos/`, include `tasks/`         | 2, 3 |
 | `.vscode/settings.json`, `.claude/skills/effect-lsp/`          | tsrs as the only TypeScript server        | 7    |
 | `.claude/settings.json`                                        | Claude project settings                   | 7, 8 |
 | `AGENTS.md`, `CLAUDE.md`, `src/ui/CLAUDE.md`, `docs/*`, skills | Agent instructions                        | 8    |
@@ -86,7 +86,7 @@ Expected: pass, with only the two copied files changed.
 
 **Files:**
 
-- Create: `.oxfmtrc.json`
+- Create: `oxfmt.config.ts`
 - Modify: `.gitignore`, `oxlint.config.ts`, `src/ui/styles.css`, `src/platform/cloudflare/stack.ts`
 - Delete: `.ignore`
 
@@ -118,7 +118,7 @@ Expected: lint and format fail on `repos/decoy`, and `grep` finds a CSS file. Ty
 
 | File                               | Change                                                                                                                                  |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `.oxfmtrc.json`                    | `{ "ignorePatterns": ["repos/**"] }`                                                                                                    |
+| `oxfmt.config.ts`                  | `{ "ignorePatterns": ["repos/**"] }`                                                                                                    |
 | `oxlint.config.ts`                 | Top-level `ignorePatterns: ["repos/**"]`                                                                                                |
 | `src/ui/styles.css`                | `@source not "../../repos";` after the imports                                                                                          |
 | `src/platform/cloudflare/stack.ts` | On `App`: `memo: { include: ["src/**", "public/**", "index.html", "package.json", "tsconfig.json", "vite.config.ts"], lockfile: true }` |
@@ -422,7 +422,7 @@ The last check may fail. In a test, tsrs answered hover but did not send diagnos
 **Files:**
 
 - Create: `CLAUDE.md`, `src/ui/CLAUDE.md`, and symlinks `.claude/skills/alchemy-domain`, `.agents/skills/alchemy-domain`
-- Modify: `.claude/settings.json`, `.oxfmtrc.json`, `AGENTS.md`, `src/ui/AGENTS.md`, `README.md`, `docs/tooling.md`, `docs/cloudflare.md`
+- Modify: `.claude/settings.json`, `oxfmt.config.ts`, `AGENTS.md`, `src/ui/AGENTS.md`, `README.md`, `docs/tooling.md`, `docs/cloudflare.md`
 
 - [ ] **Step 1: Add both `CLAUDE.md` files, each containing only `@AGENTS.md`**
 
@@ -470,7 +470,7 @@ Expected: no matches.
 
 - [ ] **Step 4: Link the Domain skill**
 
-Both links point to `../../repos/alchemy/packages/domain/skills/alchemy-domain`, so the skill matches the vendored version. They dangle until the first sync. Add `.claude/skills/alchemy-domain/**` and `.agents/skills/alchemy-domain/**` to `.oxfmtrc.json`.
+Both links point to `../../repos/alchemy/packages/domain/skills/alchemy-domain`, so the skill matches the vendored version. They dangle until the first sync. Add `.claude/skills/alchemy-domain/**` and `.agents/skills/alchemy-domain/**` to `oxfmt.config.ts`.
 
 - [ ] **Step 5: Keep Alchemy's contributor files out of sessions**
 

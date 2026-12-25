@@ -132,6 +132,9 @@ test("keyboard users reach every control with a visible focus ring and submit wi
   const reset = page.getByRole("button", { name: "Reset" });
   const form = greetingForm(page);
 
+  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  await page.keyboard.press(keys.next);
+  await expectFocusVisible(page.getByRole("link", { name: "Log in" }));
   await page.keyboard.press(keys.next);
   await expectFocusVisible(increment);
   await page.keyboard.press("Enter");

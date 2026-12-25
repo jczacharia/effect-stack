@@ -1,6 +1,5 @@
 import type { Html } from "effect/ui/html";
 import { Button as KitButton } from "effect/ui/kit";
-
 import { cn, mergeClass } from "@/lib/utils";
 
 /** Bubble variant keys. Sync with `bubbleVariants` is compiler-enforced:

@@ -1,10 +1,10 @@
+import { AppRpcs, RPC_PATH } from "@app/domain/rpc";
 import * as Context from "effect/Context";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as RpcClient from "effect/rpc/RpcClient";
 import type * as RpcClientError from "effect/rpc/RpcClientError";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
-import { AppRpcs, RPC_PATH } from "@app/domain/rpc";
 
 /** The typed client for the API's RPC procedures. */
 export class AppClient extends Context.Service<

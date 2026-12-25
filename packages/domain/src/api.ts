@@ -9,7 +9,7 @@ import * as Stream from "effect/Stream";
 import { AppRpcs, MAX_RPC_REQUEST_BYTES, RPC_PATH } from "./rpc.ts";
 import { AppInfo, greet } from "./service.ts";
 
-const apiHeaders = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
+export const apiHeaders = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
 
 const json = (body: unknown, status = 200) =>
   HttpServerResponse.jsonUnsafe(body, { status, headers: apiHeaders });
@@ -44,7 +44,7 @@ const readBoundedBody = (request: HttpServerRequest.HttpServerRequest) =>
  * Bounds RPC requests before the RPC server decodes them: JSON only, at most
  * MAX_RPC_REQUEST_BYTES, and no caching or content sniffing of the answer.
  */
-const RequestBounds = HttpRouter.middleware((httpEffect) =>
+export const RequestBounds = HttpRouter.middleware((httpEffect) =>
   Effect.gen(function* () {
     const request = yield* HttpServerRequest.HttpServerRequest;
     if (!isJson(request.headers["content-type"])) {

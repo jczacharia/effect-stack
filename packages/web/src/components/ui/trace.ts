@@ -1,7 +1,6 @@
 import type { Component, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { Collapsible as KitCollapsible } from "effect/ui/kit";
-
 import { cn, mergeClass } from "@/lib/utils";
 
 export type TraceStatus = "running" | "error" | "pending";

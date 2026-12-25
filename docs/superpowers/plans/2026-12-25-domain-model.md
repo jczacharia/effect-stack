@@ -4,7 +4,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-23-effect-cloudflare-template-design.md`, sections Identity and Sample.
 
-**How we work:** one concept per step. Explain it, write the story and see it fail, build it, break it on purpose, then stop so the user can audit and commit. Depth goes into steps 2, 3, 5 and 6; the sample gets the least that shows the idea. The greeting sample keeps running until part 4 hosts this model.
+**How we work:** one concept per step. Explain it, write the story and see it fail, build it, break it on purpose, then stop so the user can audit and commit. Depth goes into steps 2, 3, 5 and 6; the sample gets the least that shows the idea. The greeting sample keeps running until the UI part replaces it.
 
 | Step | Concept                | Adds                                                                                                                                                                                                     |
 | ---- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -17,7 +17,7 @@
 
 ## Part 4, identity for real
 
-Planned on its own once this part is done: Better Auth on D1, `AuthConfig`, Google sign-in with the allowlist, API keys, `SessionLive`, ending access, refusing changes from other sites.
+Planned in `docs/superpowers/plans/2026-12-25-identity.md`.
 
 ## Open from earlier parts
 

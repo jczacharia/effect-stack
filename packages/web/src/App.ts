@@ -1,10 +1,10 @@
-import { Command, Component, Head, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Greeting, GreetingName } from "@app/domain/model";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { Greeting, GreetingName } from "@app/domain/model";
+import { Command, Component, Head, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import { AppClient } from "@/api";
 import { Button } from "@/components/ui/button";
 import { fieldDescriptionId, Input } from "@/components/ui/input";

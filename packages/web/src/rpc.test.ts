@@ -1,11 +1,11 @@
+import { apiRoutes } from "@app/domain/api";
+import { GreetingName } from "@app/domain/model";
+import { AppInfo } from "@app/domain/service";
 import { afterEach, expect, it, vi } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
-import { apiRoutes } from "@app/domain/api";
-import { GreetingName } from "@app/domain/model";
-import { AppInfo } from "@app/domain/service";
 import { AppClient } from "./api.ts";
 
 /** Types a test double as `fetch`. */

@@ -3,6 +3,7 @@
   "js/ts.experimental.useTsgo": true,
   "js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
   "js/ts.tsdk.promptToUseWorkspaceVersion": true,
+  "js/ts.preferences.importModuleSpecifier": "non-relative",
 
   // reference-repos/ stays visible in the file tree, but search, file watching and auto-import skip it.
   "search.exclude": { "reference-repos/**": true },
@@ -22,5 +23,10 @@
   "[jsonc]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",
-  "editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" }
+  "editor.rulers": [100],
+  "editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" },
+  "css.lint.unknownAtRules": "ignore",
+  "tailwindCSS.experimental.classRegex": [
+    "(?:^|\\W)(?:cva|cn|cx|clsx|class|classes)\\([\\s\\S]*?['\"`]([^'\"`]*)['\"`][\\s\\S]*?\\)"
+  ]
 }

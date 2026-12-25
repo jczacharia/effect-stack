@@ -1,5 +1,5 @@
-import { defineConfig } from "oxlint";
 import effect from "@enfect/oxlint";
+import { defineConfig } from "oxlint";
 
 // The compiler refuses a path to another package's .ts file. It accepts one into that package's
 // node_modules, or in the UI to `api.ts?worker`, so import statements with those are refused here.

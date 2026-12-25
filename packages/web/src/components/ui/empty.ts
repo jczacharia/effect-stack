@@ -1,5 +1,4 @@
 import type { Html } from "effect/ui/html";
-
 import { cn, mergeClass } from "@/lib/utils";
 
 export const emptyClass =

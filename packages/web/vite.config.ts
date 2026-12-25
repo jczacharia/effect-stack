@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
 import { DevToolsVite } from "@effect/ui-devtools/node";
 import tailwindcss from "@tailwindcss/vite";
+import { defineConfig } from "vite";
 
 // Alchemy runs Vite for the Website Worker (`Cloudflare.Website.Vite` in
 // packages/infra/src/stack.ts) and layers its Cloudflare integration on top of this config,

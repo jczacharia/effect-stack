@@ -1,9 +1,11 @@
-import { BrowserHost } from "effect/ui/html";
 import { DevTools } from "@effect/ui-devtools";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import { BrowserHost, BrowserRouter } from "effect/ui/html";
 import { AppClient } from "./api.ts";
-import { App } from "./App.ts";
+import { AuthApi } from "./Auth/AuthApi.ts";
+import { Root, rootProps } from "./Root.ts";
+import { AppRoute } from "./routes.ts";
 import "@fontsource-variable/inter";
 import "@fontsource/ibm-plex-mono/400.css";
 import "./styles.css";
@@ -13,10 +15,14 @@ if (root === null) {
   throw new Error("index.html has no #root element to mount the app in");
 }
 
-// The entry module provides only platform Layers: the RPC client, and the
-// DevTools overlay in development. `App` provides its own Commands.
-const Main = BrowserHost.mount(App, {}, root).pipe(
-  Layer.provide(AppClient.layer),
+// The entry module provides only platform Layers: the RPC client, sign-in, the
+// router, and the DevTools overlay in development. `Root` provides its own Commands.
+const Main = BrowserHost.mount(Root, rootProps, root).pipe(
+  Layer.provide([
+    AppClient.layer,
+    AuthApi.layer,
+    BrowserRouter.layer({ routes: AppRoute, base: import.meta.env.BASE_URL }),
+  ]),
   Layer.provide(import.meta.env.DEV ? DevTools.layer({ position: "BottomRight" }) : Layer.empty),
 );
 

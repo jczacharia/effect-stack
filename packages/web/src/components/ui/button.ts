@@ -1,6 +1,5 @@
 import type { Html } from "effect/ui/html";
 import { Button as KitButton, type ButtonProps } from "effect/ui/kit";
-
 import { cn, mergeClass } from "@/lib/utils";
 
 /** Button variant keys. Sync with `buttonVariants` is compiler-enforced:

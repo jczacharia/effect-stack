@@ -8,6 +8,7 @@
       "tasks"
     ],
     "catalog": {
+      "@alchemy.run/better-auth": "2.0.0-beta.88",
       "@alchemy.run/cloudflare": "2.0.0-beta.88",
       "@alchemy.run/domain": "2.0.0-beta.88",
       "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
@@ -25,6 +26,7 @@
       "@tailwindcss/vite": "4.3.5",
       "@types/bun": "1.5.0",
       "alchemy": "2.0.0-beta.88",
+      "better-auth": "1.7.32",
       "cn": "0.5.2",
       "effect": "4.2.2",
       "effect-oxlint": "0.5.1",

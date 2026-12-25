@@ -58,7 +58,12 @@
             "options": { "allowedExperimentalApis": ["effect/ui", "@effect/ui-devtools"] }
           },
           {
-            "include": ["packages/web/src/**/command.ts", "packages/server/src/api.ts"],
+            "include": [
+              "packages/web/src/**/command.ts",
+              "packages/web/src/Auth/AuthApi.ts",
+              "packages/server/src/api.ts",
+              "packages/server/src/Auth/*.ts"
+            ],
             "options": { "allowedUnstableApis": ["effect/http"] }
           },
           {
@@ -117,6 +122,12 @@
                 "@effect/platform-node",
                 "effect/testing"
               ]
+            }
+          },
+          {
+            "include": ["packages/server/src/Auth/*.test.ts"],
+            "options": {
+              "allowedUnstableApis": ["effect/http", "@effect/vitest", "@effect/platform-node"]
             }
           },
           // Playwright and build configs run outside Effect.

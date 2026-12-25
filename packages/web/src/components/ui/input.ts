@@ -1,7 +1,6 @@
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { Input as KitInput } from "effect/ui/kit";
-
 import { mergeClass } from "@/lib/utils";
 
 export const inputClass =

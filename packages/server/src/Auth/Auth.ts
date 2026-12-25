@@ -1,0 +1,57 @@
+import { BetterAuth } from "@alchemy.run/better-auth";
+import type { RuntimeContext } from "alchemy";
+import type { HttpEffect } from "alchemy/Http";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as HttpServerRequest from "effect/http/HttpServerRequest";
+import * as Layer from "effect/Layer";
+import * as Predicate from "effect/Predicate";
+import { ensureLocalUser, type LocalUserFailed } from "./LocalUser.ts";
+
+export interface AuthSettings {
+  /** Our public origin. Left out, it comes from each request, which is only for local use. */
+  readonly baseURL: string | undefined;
+  readonly passwordEnabled: boolean;
+  /** Creates an account whose password is public. Only for `alchemy dev`. */
+  readonly localUser: boolean;
+  /** Signs the cookies. Left out, Alchemy makes one per stage and keeps it. */
+  readonly secret?: string;
+}
+
+/** Better Auth: who people are, and the cookie that says so. */
+export class Auth extends Context.Service<
+  Auth,
+  {
+    /** Better Auth's own routes, under `/api/auth`. */
+    readonly fetch: Effect.Effect<
+      Effect.Success<HttpEffect>,
+      Effect.Error<HttpEffect> | LocalUserFailed,
+      Effect.Services<HttpEffect<RuntimeContext>>
+    >;
+  }
+>()("app/Auth") {
+  static readonly layer = (settings: AuthSettings) =>
+    Layer.effect(
+      Auth,
+      Effect.gen(function* () {
+        const auth = yield* BetterAuth({
+          basePath: "/api/auth",
+          baseURL: settings.baseURL,
+          ...(Predicate.isUndefined(settings.secret) ? {} : { secret: settings.secret }),
+          emailAndPassword: { enabled: settings.passwordEnabled, disableSignUp: true },
+        });
+        if (!settings.localUser) return { fetch: auth.fetch };
+        return {
+          fetch: Effect.gen(function* () {
+            const request = yield* HttpServerRequest.HttpServerRequest;
+            // Here, because the database can't be reached before the first request.
+            if (request.url.includes("/sign-in/email")) {
+              const { $context } = yield* auth.auth;
+              yield* ensureLocalUser($context);
+            }
+            return yield* auth.fetch;
+          }),
+        };
+      }),
+    );
+}

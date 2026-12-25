@@ -1,3 +1,6 @@
+import { apiRoutes } from "@app/domain/api";
+import { GreetingName } from "@app/domain/model";
+import { AppInfo } from "@app/domain/service";
 import { describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Deferred from "effect/Deferred";
@@ -9,9 +12,6 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
 import * as TestClock from "effect/testing/TestClock";
-import { apiRoutes } from "@app/domain/api";
-import { GreetingName } from "@app/domain/model";
-import { AppInfo } from "@app/domain/service";
 import { AppClient } from "./api.ts";
 import { AppMessage, FetchGreeting, GreetingFailure } from "./App.ts";
 

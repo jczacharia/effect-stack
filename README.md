@@ -12,7 +12,7 @@ mise run test:e2e:install && mise run test:e2e   # browser tests
 mise run dev
 ```
 
-`mise run dev` prints a Website URL. The UI is served there, and `/api/*` is forwarded to the API Worker, which also has its own workers.dev URL. `GET /api/health` returns `{ "name": "Project starter", "status": "ok" }`. `POST /api/rpc` serves the `AppRpcs` group from `packages/domain/src/rpc.ts`, which the UI calls through a typed client. Unknown API routes return a JSON 404.
+`mise run dev` prints a Website URL. Log in there as `dev@example.com` with the password `local-dev-password`; that account exists only under `mise run dev`, and a deployed app has no way to log in yet. The UI is served there, and `/api/*` is forwarded to the API Worker, which also has its own workers.dev URL. `GET /api/health` returns `{ "name": "Project starter", "status": "ok" }`. `POST /api/rpc` serves the `AppRpcs` group from `packages/domain/src/rpc.ts`, which the UI calls through a typed client. Unknown API routes return a JSON 404.
 
 ## Layout
 

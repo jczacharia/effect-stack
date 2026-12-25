@@ -1,7 +1,7 @@
-import { Story } from "effect/ui/testing";
+import { GreetingName } from "@app/domain/model";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
-import { GreetingName } from "@app/domain/model";
+import { Story } from "effect/ui/testing";
 import { AppMessage, AppNoDeps, FetchGreeting, GreetingFailure, GreetingRequest } from "./App.ts";
 
 const ada = GreetingName.make("Ada");

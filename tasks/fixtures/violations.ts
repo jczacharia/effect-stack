@@ -2,25 +2,25 @@
 // `expect:` comment is reported by exactly those rules, and that no other line is reported.
 // expect: effect(nodeBuiltinImport)
 import { readFileSync } from "node:fs";
+// expect: repo(no-expect)
+import { assert, expect, it } from "@effect/vitest";
+// expect: effect(no-barrel-imports)
+import { pipe } from "effect";
+// expect: effect(prefer-namespace-imports)
+import { map } from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Config from "effect/Config";
+import * as Context from "effect/Context";
 import * as Data from "effect/Data";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
 import * as FileSystem from "effect/FileSystem";
-// expect: effect(prefer-namespace-imports)
-import { map } from "effect/Array";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
-import * as Context from "effect/Context";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { BrowserHost } from "effect/ui/html";
 import { vi } from "vitest";
-import * as Schema from "effect/Schema";
-// expect: effect(no-barrel-imports)
-import { pipe } from "effect";
-// expect: repo(no-expect)
-import { assert, expect, it } from "@effect/vitest";
 // expect: TS2307, eslint(no-restricted-imports)
 import * as Vendored from "../../reference-repos/nothing/index.ts";
 

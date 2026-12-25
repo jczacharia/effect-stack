@@ -1,5 +1,4 @@
 import type { Html } from "effect/ui/html";
-
 import { mergeClass } from "@/lib/utils";
 
 export type MessageAlign = "start" | "end";

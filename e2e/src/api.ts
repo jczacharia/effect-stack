@@ -1,11 +1,11 @@
-import type { Page, Route } from "@playwright/test";
-import * as Effect from "effect/Effect";
-import * as HttpRouter from "effect/http/HttpRouter";
-import * as Layer from "effect/Layer";
 import { apiRoutes } from "@app/domain/api";
 import { Info } from "@app/domain/model";
 import { RPC_PATH } from "@app/domain/rpc";
 import { AppInfo } from "@app/domain/service";
+import type { Page, Route } from "@playwright/test";
+import * as Effect from "effect/Effect";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as Layer from "effect/Layer";
 
 /** The app name the test API reports, distinct from production's so the UI visibly shows it. */
 export const TEST_APP_NAME = "Browser test app";
@@ -23,7 +23,7 @@ export type ServeApiOptions = Readonly<{
  * typed failures, and headers are the shipped ones. Like the Website edge
  * (`packages/server/src/edge.ts`), it strips the base path first.
  *
- * Returns the paths the page requested, in order.
+ * Returns the paths the page requested, in order. Sign-in has its own fake; see `serveAuth`.
  */
 export const serveApi = async (page: Page, options: ServeApiOptions = {}) => {
   const basePath = options.basePath ?? "/";
@@ -53,7 +53,32 @@ export const serveApi = async (page: Page, options: ServeApiOptions = {}) => {
       body: Buffer.from(await response.arrayBuffer()),
     });
   });
+  await serveAuth(page, basePath);
   return requested;
+};
+
+export const TEST_USER = { name: "Ada", email: "ada@example.com", password: "correct" };
+
+/**
+ * Stands in for Better Auth, with one account. The real one is tested in
+ * `packages/server/src/Auth/signIn.test.ts`, over HTTP.
+ */
+const serveAuth = async (page: Page, basePath: string) => {
+  let signedIn = false;
+  const { name, email, password } = TEST_USER;
+  const auth = `**${basePath}api/auth`;
+  await page.route(`${auth}/get-session`, (route) =>
+    route.fulfill({ json: signedIn ? { user: { name, email } } : null }),
+  );
+  await page.route(`${auth}/sign-in/email`, (route) => {
+    const sent: { email: string; password: string } = route.request().postDataJSON();
+    signedIn = sent.email === email && sent.password === password;
+    return route.fulfill({ status: signedIn ? 200 : 401, json: {} });
+  });
+  await page.route(`${auth}/sign-out`, (route) => {
+    signedIn = false;
+    return route.fulfill({ json: { success: true } });
+  });
 };
 
 /**

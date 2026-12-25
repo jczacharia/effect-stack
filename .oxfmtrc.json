@@ -1,7 +1,0 @@
-{
-  "ignorePatterns": [
-    "reference-repos/**",
-    ".claude/skills/alchemy-domain/**",
-    ".agents/skills/alchemy-domain/**"
-  ]
-}
