@@ -92,10 +92,10 @@ layer(NodeServices.layer)("Vendor", (it) => {
     Effect.gen(function* () {
       const { project, repo } = yield* fixture;
       yield* sync(project, repo);
-      const content = yield* read(project, "repos/up/file.txt");
+      const content = yield* read(project, "reference-repos/up/file.txt");
       assert.strictEqual(content, "one");
       const subject = yield* git(project, "log", "-1", "--format=%s");
-      assert.strictEqual(subject, "Sync repos/up to v1.0.0");
+      assert.strictEqual(subject, "Sync reference-repos/up to v1.0.0");
     }),
   );
 
@@ -105,7 +105,7 @@ layer(NodeServices.layer)("Vendor", (it) => {
       yield* sync(project, repo);
       yield* commitFile(project, "package.json", manifest("2.0.0"));
       yield* sync(project, repo);
-      const content = yield* read(project, "repos/up/file.txt");
+      const content = yield* read(project, "reference-repos/up/file.txt");
       assert.strictEqual(content, "two");
     }),
   );
@@ -130,7 +130,7 @@ layer(NodeServices.layer)("Vendor", (it) => {
       const error = yield* Effect.flip(sync(project, repo));
       assert.instanceOf(error, DirtyTree);
       assert.strictEqual(error[CliError.userMessage], error.message);
-      const created = yield* exists(project, "repos");
+      const created = yield* exists(project, "reference-repos");
       assert.isFalse(created);
     }),
   );
@@ -138,12 +138,12 @@ layer(NodeServices.layer)("Vendor", (it) => {
   it.effect("refuses a copy from another history", () =>
     Effect.gen(function* () {
       const { project, repo } = yield* fixture;
-      yield* commitFile(project, "repos/up/file.txt", "by hand");
+      yield* commitFile(project, "reference-repos/up/file.txt", "by hand");
       const head = yield* git(project, "rev-parse", "HEAD");
       const error = yield* Effect.flip(sync(project, repo));
       assert.instanceOf(error, UnknownSubtree);
       assert.strictEqual(error[CliError.userMessage], error.message);
-      assert.deepInclude(error, { prefix: "repos/up" });
+      assert.deepInclude(error, { prefix: "reference-repos/up" });
       const headAfter = yield* git(project, "rev-parse", "HEAD");
       assert.strictEqual(headAfter, head);
     }),
@@ -154,9 +154,9 @@ layer(NodeServices.layer)("Vendor", (it) => {
       const path = yield* Path.Path;
       const { project, repo } = yield* fixture;
       yield* sync(path.join(project, "sub"), repo);
-      const content = yield* read(project, "repos/up/file.txt");
+      const content = yield* read(project, "reference-repos/up/file.txt");
       assert.strictEqual(content, "one");
-      const created = yield* exists(project, "sub/repos");
+      const created = yield* exists(project, "sub/reference-repos");
       assert.isFalse(created);
     }),
   );
@@ -188,7 +188,7 @@ layer(NodeServices.layer)("Vendor", (it) => {
       const error = yield* Effect.flip(sync(project, repo));
       assert.instanceOf(error, CommandFailed);
       assert.include(error.message, "v9.9.9");
-      const created = yield* exists(project, "repos");
+      const created = yield* exists(project, "reference-repos");
       assert.isFalse(created);
     }),
   );

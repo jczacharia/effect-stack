@@ -79,31 +79,31 @@ layer(NodeServices.layer)("dependencies", (it) => {
     }),
   );
 
-  // repos/ is missing until the first `mise run sync-repos`, which is fine.
-  it.effect("match the source in repos/", () =>
+  // reference-repos/ is missing until the first `mise run sync-repos`, which is fine.
+  it.effect("match the source in reference-repos/", () =>
     Effect.gen(function* () {
       const { fs, text } = yield* load;
       const outdated = yield* Effect.forEach(
         repos,
         Effect.fnUntraced(function* (repo) {
-          const exists = yield* fs.exists(`repos/${repo.name}`);
+          const exists = yield* fs.exists(`reference-repos/${repo.name}`);
           if (!exists) {
             return [];
           }
-          const file = `repos/${repo.name}/packages/${repo.package}/package.json`;
+          const file = `reference-repos/${repo.name}/packages/${repo.package}/package.json`;
           const vendoredText = yield* fs.readFileString(file);
           const { version } = yield* Schema.decodeEffect(Vendored)(vendoredText);
           const pin = yield* readPin(text, repo.package);
           return Equal.equals(version, pin)
             ? []
-            : [`${repo.name}: repos/ has ${version}, pinned ${pin}`];
+            : [`${repo.name}: reference-repos/ has ${version}, pinned ${pin}`];
         }),
         { concurrency: 1 },
       );
       assert.deepStrictEqual(
         Array.flatten(outdated),
         [],
-        "repos/ is out of date. Don't edit it: ask the user to commit and run `mise run sync-repos`, which makes commits.",
+        "reference-repos/ is out of date. Don't edit it: ask the user to commit and run `mise run sync-repos`, which makes commits.",
       );
     }),
   );

@@ -20,12 +20,12 @@ const platformPaths = {
 };
 
 const vendored = {
-  regex: "(?:^|/)repos/",
-  message: "repos/ is reference only. Import from the installed package.",
+  regex: "(?:^|/)reference-repos/",
+  message: "reference-repos/ is reference only. Import from the installed package.",
 };
 
 export default defineConfig({
-  ignorePatterns: ["repos/**", "tasks/fixtures/**"],
+  ignorePatterns: ["reference-repos/**", "tasks/fixtures/**"],
   plugins: ["typescript", "vitest"],
   jsPlugins: [...effect.configs.recommended.jsPlugins, "./tasks/lint.ts"],
   rules: {

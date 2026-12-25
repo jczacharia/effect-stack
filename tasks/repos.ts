@@ -1,4 +1,4 @@
-/** A dependency whose source is vendored under repos/. */
+/** A dependency whose source is vendored under reference-repos/. */
 export interface Repo {
   readonly name: string;
   readonly url: string;

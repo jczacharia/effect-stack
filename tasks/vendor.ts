@@ -62,7 +62,7 @@ export type VendorError =
   | PlatformError.PlatformError
   | Schema.SchemaError;
 
-/** Keeps `repos/<name>` in step with its upstream through `git subtree`. */
+/** Keeps `reference-repos/<name>` in step with its upstream through `git subtree`. */
 export class Vendor extends Context.Service<
   Vendor,
   {
@@ -125,7 +125,7 @@ export class Vendor extends Context.Service<
           if (!Equal.equals(changes, "")) {
             return yield* new DirtyTree();
           }
-          const prefix = `repos/${repo.name}`;
+          const prefix = `reference-repos/${repo.name}`;
           const exists = yield* fs.exists(path.join(root, prefix));
           if (exists) {
             // `git subtree add` records this line in its commit message, and `pull` relies on it.

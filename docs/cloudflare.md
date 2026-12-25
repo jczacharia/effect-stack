@@ -72,6 +72,6 @@ Turn verified identity into a platform-independent, request-scoped service and c
 
 ## Optional: SSR and prerendering
 
-The Website serves a client-rendered Effect UI app from static assets. Effect UI can also render on the server: `HtmlServer` renders a component to HTML, `effect/ui/html/HtmlServerVite` serves pages from a Vite build, and the client entry hydrates what the server rendered with `HtmlHydrate` instead of mounting with `BrowserHost`. See the server rendering guide in `node_modules/effect/ai-docs/src/90_ui/09_server/` (`10_server-rendering.ts`, `20_hydration.ts`), and the source in `repos/effect/packages/effect/src/ui/`.
+The Website serves a client-rendered Effect UI app from static assets. Effect UI can also render on the server: `HtmlServer` renders a component to HTML, `effect/ui/html/HtmlServerVite` serves pages from a Vite build, and the client entry hydrates what the server rendered with `HtmlHydrate` instead of mounting with `BrowserHost`. See the server rendering guide in `node_modules/effect/ai-docs/src/90_ui/09_server/` (`10_server-rendering.ts`, `20_hydration.ts`), and the source in `reference-repos/effect/packages/effect/src/ui/`.
 
 This is a variant, not the default. Prerendered pages can still ship as assets. Rendering at request time needs the Website Worker to run the server bundle for page requests instead of only forwarding `/api/*`, which changes `edge.ts` and `runWorkerFirst` and adds hydration checks. Plan it as its own change.

@@ -3,13 +3,13 @@
     "typescript-lsp@claude-plugins-official": false
   },
   "claudeMdExcludes": [
-    "**/repos/**/CLAUDE.md",
-    "**/repos/**/AGENTS.md",
-    "**/repos/**/.claude/rules/**"
+    "**/reference-repos/**/CLAUDE.md",
+    "**/reference-repos/**/AGENTS.md",
+    "**/reference-repos/**/.claude/rules/**"
   ],
   "permissions": {
     "deny": [
-      "Edit(/repos/**)",
+      "Edit(/reference-repos/**)",
       "Skill(alchemy-provider)",
       "Skill(audit)",
       "Skill(harden)",

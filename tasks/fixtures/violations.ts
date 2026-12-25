@@ -22,7 +22,7 @@ import { pipe } from "effect";
 // expect: repo(no-expect)
 import { assert, expect, it } from "@effect/vitest";
 // expect: TS2307, eslint(no-restricted-imports)
-import * as Vendored from "../../repos/nothing/index.ts";
+import * as Vendored from "../../reference-repos/nothing/index.ts";
 
 export const used = [pipe, expect, Vendored, map, readFileSync];
 

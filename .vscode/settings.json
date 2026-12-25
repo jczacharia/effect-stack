@@ -4,12 +4,12 @@
   "js/ts.tsdk.path": "./node_modules/tsrs/tsdk",
   "js/ts.tsdk.promptToUseWorkspaceVersion": true,
 
-  // repos/ stays visible in the file tree, but search, file watching and auto-import skip it.
-  "search.exclude": { "repos/**": true },
-  "files.watcherExclude": { "repos/**": true },
-  "js/ts.preferences.autoImportFileExcludePatterns": ["repos/**"],
+  // reference-repos/ stays visible in the file tree, but search, file watching and auto-import skip it.
+  "search.exclude": { "reference-repos/**": true },
+  "files.watcherExclude": { "reference-repos/**": true },
+  "js/ts.preferences.autoImportFileExcludePatterns": ["reference-repos/**"],
 
-  // repos/ has its own Oxlint and Oxfmt configs, which would replace ours in there.
+  // reference-repos/ has its own Oxlint and Oxfmt configs, which would replace ours in there.
   "oxc.disableNestedConfig": true,
   "oxc.fmt.disableNestedConfig": true,
 

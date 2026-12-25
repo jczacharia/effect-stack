@@ -32,7 +32,7 @@ const syncRepos = Command.make(
     });
   }),
 ).pipe(
-  Command.withDescription("Vendor the source of the pinned versions into repos/"),
+  Command.withDescription("Vendor the source of the pinned versions into reference-repos/"),
   Command.withExamples([
     { command: "mise run sync-repos", description: "Sync every repo" },
     { command: "mise run sync-repos effect", description: "Sync only Effect" },

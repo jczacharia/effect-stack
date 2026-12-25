@@ -43,7 +43,7 @@ e2e/
   page.ts                        shared page checks (clean boot, CSP, focus)
 tasks/                           repo commands written in Effect: `sync-repos`
                                  and the language server relay for Claude Code
-repos/                           read-only source of the pinned Effect and
+reference-repos/                 read-only source of the pinned Effect and
                                  Alchemy versions, from `mise run sync-repos`
 ```
 
@@ -57,7 +57,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run 
 2. Decide on the product's domain names, who owns which data, how users authenticate, and whether you need D1, Durable Objects, or AI.
 3. Rename things: `name` in `package.json`, the `project-starter` stack name in `src/platform/cloudflare/stack.ts`, the app name in `src/platform/cloudflare/api.ts`, and the page title, description, theme colors, and content in `index.html` and `src/ui/`, plus `public/favicon.svg`. Resource names stick once deployed, so settle them before the first deploy.
 4. Run `mise trust && mise install`. It installs Bun, Node.js for Vitest, and the locked dependencies. Read the [tooling guide](docs/tooling.md) before upgrading dependencies.
-5. `repos/` already holds the source of the pinned Effect and Alchemy versions, for you and your agents to read. The template copy leaves out the git history that updating it needs, so before your first `mise run sync-repos`, delete `repos/` and commit. The command adds both again and makes its own commits.
+5. `reference-repos/` already holds the source of the pinned Effect and Alchemy versions, for you and your agents to read. The template copy leaves out the git history that updating it needs, so before your first `mise run sync-repos`, delete `reference-repos/` and commit. The command adds both again and makes its own commits.
 6. Replace the sample service and counter with your first real feature. Keep Cloudflare code in `src/platform/cloudflare/` and runtime boot in `src/ui/entry.ts`.
 7. Add your product's invariants to `AGENTS.md`, rewrite this README, and run the [checks](docs/guardrails.md).
 

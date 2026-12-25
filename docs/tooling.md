@@ -6,15 +6,15 @@
 
 `mise run check` is the only place a code rule needs to live:
 
-| Where                           | What it holds                                                                          |
-| ------------------------------- | -------------------------------------------------------------------------------------- |
-| `tsconfig.json`                 | Type rules and the Effect language service. All its findings fail the check            |
-| `oxlint.config.ts`              | Lint rules from Oxlint and `@enfect/oxlint`, import boundaries, and starter exemptions |
-| `tasks/lint.ts`                 | Our own lint rules, written in Effect. The message says what to write instead          |
-| `src/platform/boundary.test.ts` | Which folder may import what. The lint boundaries mirror it, so change both            |
-| `tasks/dependencies.test.ts`    | Exact pins, matching versions, documented patches, `repos/` in step with the pins      |
-| `tasks/docs.test.ts`            | Every link, and every path such as `src/api.ts`, exists                                |
-| `tasks/gates.test.ts`           | Every rule we turn on still fires, checked against `tasks/fixtures/violations.ts`      |
+| Where                           | What it holds                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------- |
+| `tsconfig.json`                 | Type rules and the Effect language service. All its findings fail the check                 |
+| `oxlint.config.ts`              | Lint rules from Oxlint and `@enfect/oxlint`, import boundaries, and starter exemptions      |
+| `tasks/lint.ts`                 | Our own lint rules, written in Effect. The message says what to write instead               |
+| `src/platform/boundary.test.ts` | Which folder may import what. The lint boundaries mirror it, so change both                 |
+| `tasks/dependencies.test.ts`    | Exact pins, matching versions, documented patches, `reference-repos/` in step with the pins |
+| `tasks/docs.test.ts`            | Every link, and every path such as `src/api.ts`, exists                                     |
+| `tasks/gates.test.ts`           | Every rule we turn on still fires, checked against `tasks/fixtures/violations.ts`           |
 
 To add a rule, add a line that breaks it to the fixture, see `tasks/gates.test.ts` fail, then turn the rule on. Write it down in `AGENTS.md` only if no tool can check it and agents get it wrong without being told.
 
@@ -23,7 +23,7 @@ To add a rule, add a line that breaks it to the fixture, see `tasks/gates.test.t
 - **tsrs, not `typescript`.** [tsrs](https://github.com/oxc-project/tsrs) has no Effect support yet ([#834](https://github.com/oxc-project/tsrs/issues/834)), so the `prepare` script replaces its binary with the patched build from `@effect/tsgo`. The `@effect/tsgo` Oxlint presets stay off, because they would report the same findings twice.
 - **Vitest, not `bun test`.** `@effect/vitest` needs it. Its config is separate from Vite's to keep the app's plugins and the DevTools server out of test runs.
 - **Unstable Effect modules are allowed per file** in `tsconfig.json`. Add a narrow override when you use another. An override replaces the list above it, so repeat what still applies.
-- **`repos/` is committed**, so each tool has its own setting to skip it. ripgrep doesn't: add `-g '!repos'`. `repos/` also has Oxlint and Oxfmt configs that would replace ours, which is why the scripts pass `--disable-nested-config`.
+- **`reference-repos/` is committed**, so each tool has its own setting to skip it. ripgrep doesn't: add `-g '!reference-repos'`. `reference-repos/` also has Oxlint and Oxfmt configs that would replace ours, which is why the scripts pass `--disable-nested-config`.
 - **`CLAUDE.md` loads `AGENTS.md`.** Claude Code stops finding `AGENTS.md` files by itself once a `CLAUDE.md` exists.
 - **A dependency nothing imports:** `@types/bun` types `fetch` in tests.
 
@@ -33,9 +33,9 @@ The editor's TypeScript server must be the workspace tsrs (`node_modules/.bin/ts
 
 - Zed: install the "TypeScript Language Server" extension (`tsgo`). `.zed/settings.json` points its `typescript-ls` server at the workspace tsrs and turns off vtsls and typescript-language-server for TypeScript, TSX, and JavaScript. Trust the worktree when Zed asks; it starts no language server before that.
 - Neovim 0.11+: `.nvim.lua` registers a `tsrs` server for this repo and keeps `tsc`, `tsgo`, `ts_ls`, `tsserver`, and `vtsls` off its buffers. Neovim runs it when your init sets `vim.o.exrc = true`; accept the `:trust` prompt the first time. LazyVim gets the same setup from `.lazy.lua`, which lazy.nvim loads without `exrc` and which disables those servers in nvim-lspconfig's `opts.servers`. Start Neovim inside the repo, since both files resolve the repo from the working directory or their own path.
-- VS Code: install the recommended extensions and accept the workspace TypeScript version when asked. `.vscode/settings.json` points it at the workspace tsrs, formats with Oxfmt on save, and keeps `repos/` out of search, file watching, and auto-import. On Windows, see the [tsrs editor setup](https://github.com/oxc-project/tsrs/blob/main/docs/LSP.md#editor-setup).
+- VS Code: install the recommended extensions and accept the workspace TypeScript version when asked. `.vscode/settings.json` points it at the workspace tsrs, formats with Oxfmt on save, and keeps `reference-repos/` out of search, file watching, and auto-import. On Windows, see the [tsrs editor setup](https://github.com/oxc-project/tsrs/blob/main/docs/LSP.md#editor-setup).
 
-`repos/` has its own Oxlint and Oxfmt configs. The package scripts ignore them with `--disable-nested-config`, and `.vscode/settings.json` does the same for VS Code. If you use the Oxc extension in another editor, turn off nested configs there too.
+`reference-repos/` has its own Oxlint and Oxfmt configs. The package scripts ignore them with `--disable-nested-config`, and `.vscode/settings.json` does the same for VS Code. If you use the Oxc extension in another editor, turn off nested configs there too.
 
 ### Claude Code
 
@@ -54,7 +54,7 @@ The Effect UI DevTools MCP server (`effect-ui` in `.mcp.json`) runs with `mise r
 
 ## Upgrading
 
-- Change versions, run `bun install`, commit, then run `mise run sync-repos`. It copies the pinned source into `repos/` and commits.
+- Change versions, run `bun install`, commit, then run `mise run sync-repos`. It copies the pinned source into `reference-repos/` and commits.
 - Move `tsrs` and `@effect/tsgo` together: each `@effect/tsgo` release supports specific tsrs versions. `bun install` must print `Patched tsrs` or `tsrs skipped because its hash matches the replacement`. Then restart your editor's language server.
 - `@enfect/oxlint` depends on an older exact Effect version, so the `overrides` keep a single one. The `workerd` override is newer than the build Alchemy pins. Check whether both are still needed, and try both Workers under `mise run dev`.
 - After a Playwright upgrade, run `mise run test:e2e:install`.

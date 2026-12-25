@@ -6,7 +6,7 @@ export default defineConfig({
     alias: { "@/": fileURLToPath(new URL("./src/ui/", import.meta.url)) },
     dedupe: ["effect"],
   },
-  server: { watch: { ignored: [`${import.meta.dirname}/repos/**`] } },
+  server: { watch: { ignored: [`${import.meta.dirname}/reference-repos/**`] } },
   test: {
     include: ["src/**/*.test.ts", "tasks/**/*.test.ts"],
     environment: "node",
