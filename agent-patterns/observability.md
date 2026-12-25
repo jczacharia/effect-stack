@@ -21,18 +21,14 @@ Checked against Effect 4.2.2 and Alchemy 2.0.0-beta.88. Each rule names its sour
 
 ## Known gaps
 
-The Worker does not follow this guide yet. Until a row is fixed, don't assume the behavior on the right. Delete the row when you fix it.
+Parts of the app do not follow this guide yet. Until a row is fixed, don't assume the behavior on the right. Delete the row when you fix it.
 
-| Today                                                                                                                       | What it should do                              |
-| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Alchemy's default logger sends every level through `console.log`, so Cloudflare can't tell an error from a note. `[tested]` | Use the console method that matches the level. |
-| A crash inside an RPC handler writes no log. The caller gets HTTP 200 and the crash's message. `[tested]`                   | Log every crash.                               |
-| Request spans record the whole query string, including a sign-in `code`. `[tested]`                                         | Hide the values of secret parameters.          |
-| Better Auth writes to `console` itself, with its own time and level.                                                        | Log through Effect.                            |
-| `authRoutes.ts` passes its error as a message, not as a `Cause`.                                                            | Pass a `Cause`.                                |
-| Our `Api.request` span repeats the automatic request span, and takes the `http.route` attribute from it. `[tested]`         | Remove our span.                               |
-| Handlers in the domain model have named spans, which repeat the engine's spans.                                             | Use `Effect.fnUntraced`.                       |
-| Browser errors go through `console.log`.                                                                                    | Use the console method that matches the level. |
+| Today                                                                           | What it should do                              |
+| ------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Better Auth writes to `console` itself, with its own time and level.            | Log through Effect.                            |
+| `authRoutes.ts` passes its error as a message, not as a `Cause`.                | Pass a `Cause`.                                |
+| Handlers in the domain model have named spans, which repeat the engine's spans. | Use `Effect.fnUntraced`.                       |
+| Browser errors go through `console.log`.                                        | Use the console method that matches the level. |
 
 ## Choose what to record
 
@@ -95,7 +91,7 @@ A crash that nobody handles reaches the edge of the Worker. What happens next de
 | HTTP  | Alchemy logs `HTTP handler failed` | Only your reporter runs                       |
 | RPC   | Nothing is logged                  | Your reporter runs, for expected refusals too |
 
-So a reporter must log each crash itself, and must skip expected refusals. See [Set up each program once](#set-up-each-program-once).
+So a reporter must log each crash itself, and must skip expected refusals. Skip them before `ErrorReporter.make` sees the cause: it marks each error object, and would drop one that was refused first and crashed later. On an HTTP route, a typed error that nobody handles is a crash too. `[effect]` See [Set up each program once](#set-up-each-program-once).
 
 RPC sends a crash's message to the caller. Cloudflare's trace view shows the message of a failed span. Never put private data in an error message. `[tested]` `[alchemy]`
 
@@ -162,35 +158,60 @@ The automatic request span also records the visitor's IP address and browser. Th
 
 A feature only calls `Effect.log*` and `Effect.fn`. The program that runs it decides where the output goes.
 
-| Program            | Where to set it up           | Output                                                            |
-| ------------------ | ---------------------------- | ----------------------------------------------------------------- |
-| Worker, deployed   | `packages/server/src/api.ts` | One object per log, through the console method for its level      |
-| Worker, local      | The same place               | One line per log, with the level in the text                      |
-| Browser            | `packages/web/src/entry.ts`  | The visitor's own console. We never see these logs.               |
-| Command-line tasks | `tasks/src/`                 | Standard error, if another program reads the task's normal output |
+| Program            | Where to set it up                     | Output                                                            |
+| ------------------ | -------------------------------------- | ----------------------------------------------------------------- |
+| Worker, deployed   | `packages/server/src/Observability.ts` | One object per log, through the console method for its level      |
+| Worker, local      | The same place                         | One line per log, with the level in the text                      |
+| Browser            | `packages/web/src/entry.ts`            | The visitor's own console. We never see these logs.               |
+| Command-line tasks | `tasks/src/`                           | Standard error, if another program reads the task's normal output |
 
 ### In a Worker
 
 ```ts
-const LoggerLive = Logger.layer([Logger.withLeveledConsole(Logger.formatStructured)]);
+/** One log per console call, through the method for its level. Local logs are one line of text. */
+const loggerLayer = (dev: boolean) =>
+  Logger.layer([
+    dev
+      ? Logger.withLeveledConsole(Logger.formatLogFmt)
+      : Logger.withLeveledConsole(Logger.formatStructured),
+  ]);
 
-const ReporterLive = ErrorReporter.layer([
-  ErrorReporter.make(({ cause, error, fiber }) => {
-    if (!Cause.hasDies(cause)) return; // an expected refusal, not a crash
-    Effect.runSyncWith(fiber.context)(Effect.logError("Unexpected failure", Cause.die(error)));
-  }),
+const logEach = ErrorReporter.make(({ error, fiber }) => {
+  Effect.runSyncWith(fiber.context)(Effect.logError("Unexpected failure", Cause.die(error)));
+});
+
+// Only crashes are logged, because RPC reports expected refusals here too. An unhandled typed error
+// on an HTTP route counts as one: Effect adds a defect to its cause. The check comes before
+// `logEach`, which marks every error it sees and would drop it when it came back as a crash.
+const crashReporter = ErrorReporter.layer([
+  {
+    ...logEach,
+    report: (options) => {
+      if (Cause.hasDies(options.cause)) logEach.report(options);
+    },
+  },
 ]);
 
-const RedactionLive = Layer.succeed(UrlParams.CurrentRedactedNames, ["code", "state", "token"]);
+/** Query parameters that spans hide. Our list replaces Effect's, so it starts from it. */
+const redactedNames = Layer.succeed(UrlParams.CurrentRedactedNames, [
+  ...UrlParams.CurrentRedactedNames.defaultValue(),
+  "code",
+  "state",
+  "token",
+]);
+
+const LoggerLive = Layer.unwrap(Effect.map(ALCHEMY_DEV, loggerLayer)).pipe(Layer.orDie);
 
 const ObservabilityLive = Layer.mergeAll(
   Cloudflare.Telemetry({ headSamplingRate: 1, persist: true }),
+  // The logger is provided twice because each way alone misses some logs: `Telemetry.layer` reaches
+  // routes, RPC handlers and Durable Objects, but `HttpApi` handlers keep the one they were built with.
   LoggerLive,
-  Telemetry.layer(Layer.mergeAll(LoggerLive, ReporterLive, RedactionLive)),
+  Telemetry.layer(Layer.mergeAll(LoggerLive, crashReporter, redactedNames)),
 );
 ```
 
-`Telemetry` comes from `alchemy/Telemetry`. `ErrorReporter` and `UrlParams` are unstable, so allow them for that file in `tsconfig.base.json`.
+`Telemetry` comes from `alchemy/Telemetry`, and `ALCHEMY_DEV` from `alchemy`. `ErrorReporter` and `UrlParams` are unstable, so allow them for that file in `tsconfig.base.json`.
 
 - **Provide the logger twice, as shown.** `Telemetry.layer` reaches routes, RPC handlers and Durable Objects. `HttpApi` handlers keep the logger they were built with, so they need the plain Layer. Each one alone misses some logs. `[tested]`
 - **Keep `Cloudflare.Telemetry()`.** It provides the tracer. Effect allows only one, so don't send traces to a second service from the Worker. Let Cloudflare export them. `[alchemy]`

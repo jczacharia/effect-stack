@@ -9,6 +9,7 @@ import { Auth } from "./Auth/Auth.ts";
 import { authConfig } from "./Auth/AuthConfig.ts";
 import { AuthDb } from "./Auth/AuthDb.ts";
 import { authRoutes } from "./Auth/authRoutes.ts";
+import { ObservabilityLive } from "./Observability.ts";
 import { compatibility, logs } from "./worker.ts";
 
 const AuthLive = Layer.unwrap(Effect.map(authConfig, Auth.layer)).pipe(
@@ -20,20 +21,16 @@ export default class Api extends Cloudflare.Worker<Api>()(
   {
     main: import.meta.url,
     compatibility,
-    // Cloudflare.Telemetry below adds `traces`. A different value here would fail the deploy.
+    // ObservabilityLive adds `traces`. A different value here would fail the deploy.
     observability: { enabled: true, logs },
   },
   Effect.gen(function* () {
     const handler = yield* HttpRouter.toHttpEffect(Layer.merge(apiRoutes, authRoutes));
     return {
-      fetch: handler.pipe(
-        Effect.withSpan("Api.request"),
-        Effect.provide(AppInfo.layer("Project starter")),
-      ),
+      fetch: handler.pipe(Effect.provide(AppInfo.layer("Project starter"))),
     };
   }).pipe(
-    Effect.provide(
-      Layer.merge(AuthLive, Cloudflare.Telemetry({ headSamplingRate: 1, persist: true })),
-    ),
+    // Better Auth logs with the logger it was built with, so build it on top of observability.
+    Effect.provide(Layer.provideMerge(AuthLive, ObservabilityLive)),
   ),
 ) {}

@@ -67,6 +67,10 @@
             "options": { "allowedUnstableApis": ["effect/http"] }
           },
           {
+            "include": ["packages/server/src/Observability.ts"],
+            "options": { "allowedUnstableApis": ["effect/ErrorReporter", "effect/http"] }
+          },
+          {
             "include": ["packages/domain/src/rpc.ts", "packages/domain/src/**/*.middleware.ts"],
             "options": { "allowedUnstableApis": ["effect/rpc"] }
           },
@@ -128,6 +132,16 @@
             "include": ["packages/server/src/Auth/*.test.ts"],
             "options": {
               "allowedUnstableApis": ["effect/http", "@effect/vitest", "@effect/platform-node"]
+            }
+          },
+          {
+            "include": ["packages/server/src/Observability.test.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/http",
+                "effect/Effect#withErrorReporting",
+                "@effect/vitest"
+              ]
             }
           },
           // Playwright and build configs run outside Effect.

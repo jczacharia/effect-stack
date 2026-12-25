@@ -23,9 +23,9 @@ Settings that every Worker shares are in `packages/server/src/worker.ts`, with w
 
 ## Telemetry
 
-Cloudflare records its own spans once `traces` is on. `Cloudflare.Telemetry` in `packages/server/src/api.ts` adds the spans from `Effect.withSpan` and `Effect.fn` to the same view. Keep it on the Worker host, not on a domain service or a runtime shared across requests.
+Cloudflare records its own spans once `traces` is on. `Cloudflare.Telemetry` in `packages/server/src/Observability.ts` adds the spans from `Effect.withSpan` and `Effect.fn` to the same view. Keep it on the Worker host, not on a domain service or a runtime shared across requests.
 
-To check it after a deploy, request `/api/health` and open each Worker under **Workers & Pages → Observability**. The API should show an invocation with an `Api.request` span. Requests served from static assets skip the edge handler. Span events, links and structured attributes are dropped.
+To check it after a deploy, request `/api/health` and open each Worker under **Workers & Pages → Observability**. The API should show an invocation with the automatic request span, named `GET` or `POST`. Requests served from static assets skip the edge handler. Span events, links and structured attributes are dropped.
 
 ## Plan time and runtime
 

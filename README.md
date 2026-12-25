@@ -94,9 +94,9 @@ Under a base path, UI code must build URLs from `import.meta.env.BASE_URL`, not 
 
 ## Telemetry
 
-Both Workers persist invocation logs and traces with a sampling rate of `1`, so every request is recorded. The API also provides `Cloudflare.Telemetry({ headSamplingRate: 1, persist: true })`, which exports the `Api.request` span and any `Effect.withSpan` or `Effect.fn` spans to Cloudflare.
+Both Workers persist invocation logs and traces with a sampling rate of `1`, so every request is recorded. The API also provides `Cloudflare.Telemetry({ headSamplingRate: 1, persist: true })`, which exports the automatic request span, named `GET` or `POST`, and any `Effect.withSpan` or `Effect.fn` spans to Cloudflare. It is set up in `packages/server/src/Observability.ts`.
 
-After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Lower the sampling rates in `packages/server/src/worker.ts`, `packages/server/src/api.ts`, and `packages/infra/src/stack.ts` once traffic grows. The [Cloudflare guide](docs/cloudflare.md) has the details.
+After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Lower the sampling rates in `packages/server/src/worker.ts`, `packages/server/src/Observability.ts`, and `packages/infra/src/stack.ts` once traffic grows. The [Cloudflare guide](docs/cloudflare.md) has the details.
 
 ## Docs
 

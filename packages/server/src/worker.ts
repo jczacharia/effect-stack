@@ -3,8 +3,9 @@
  *
  * `enable_request_signal` aborts `request.signal` when the client disconnects, and
  * `request_signal_passthrough` carries that to the API when edge.ts forwards the request.
- * Without the first, finalizers never run on a disconnect. It is experimental and has no
- * default-on date. `alchemy dev` doesn't pass disconnects on, so check it on a deployed stage.
+ * Without the first, finalizers never run on a disconnect. It is on by default from 2026-11-17;
+ * we set it because our date is earlier. `alchemy dev` doesn't pass disconnects on, so check it
+ * on a deployed stage.
  */
 export const compatibility = {
   // Effect spans reach Cloudflare's traces from 2026-07-28 on.
