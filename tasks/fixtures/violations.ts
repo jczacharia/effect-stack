@@ -188,6 +188,22 @@ export const nested = Effect.fn("Orders.nested")(function* () {
 export class Plain extends Data.TaggedError("Plain")<{ readonly id: string }> {}
 // expect: effect(instanceOfSchema)
 export const isNotFound = (error: unknown) => error instanceof NotFound;
+export const caught = () => {
+  // expect: effect(avoid-try-catch)
+  try {
+    return used.length;
+  } catch {
+    return 0;
+  }
+};
+// expect: effect(avoid-option-getorthrow)
+export const unwrapped = (found: Option.Option<string>) => Option.getOrThrow(found);
+// expect: effect(prefer-duration-constructors)
+export const milliseconds = Effect.sleep(5000);
+export const seconds = Effect.sleep("5 seconds");
+// expect: typescript(ban-ts-comment)
+// @ts-expect-error the types are wrong
+export const silenced: number = "x";
 declare const untypedError: Effect.Effect<string, unknown>;
 // expect: effect(anyUnknownInErrorContext)
 export const passesUnknown = untypedError.pipe(Effect.map((value) => value));
