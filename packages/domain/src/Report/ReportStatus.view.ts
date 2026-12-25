@@ -33,7 +33,7 @@ export class ReportStatus extends Domain.View("ReportStatus", {
 /** Who may see it. This runs when a page opens, and again before every update is sent to it. */
 export const ReportStatusLive = ReportStatus.toLayer(
   Effect.succeed(
-    Effect.fn("ReportStatus.validate")(function* (_request, view) {
+    Effect.fnUntraced(function* (_request, view) {
       const ownerId = view?.ownerId ?? null;
       yield* authorize(Action.cases.ReadReport.make({ ownerId }));
     }),

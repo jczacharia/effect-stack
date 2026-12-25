@@ -23,10 +23,9 @@ Checked against Effect 4.2.2 and Alchemy 2.0.0-beta.88. Each rule names its sour
 
 Parts of the app do not follow this guide yet. Until a row is fixed, don't assume the behavior on the right. Delete the row when you fix it.
 
-| Today                                                                           | What it should do                              |
-| ------------------------------------------------------------------------------- | ---------------------------------------------- |
-| Handlers in the domain model have named spans, which repeat the engine's spans. | Use `Effect.fnUntraced`.                       |
-| Browser errors go through `console.log`.                                        | Use the console method that matches the level. |
+| Today                                    | What it should do                              |
+| ---------------------------------------- | ---------------------------------------------- |
+| Browser errors go through `console.log`. | Use the console method that matches the level. |
 
 ## Choose what to record
 

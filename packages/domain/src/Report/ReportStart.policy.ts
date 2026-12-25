@@ -17,7 +17,7 @@ export const ReportStartLive = ReportStart.toLayer(
   Effect.gen(function* () {
     const vendor = yield* ReportVendor;
     const reports = yield* ReportRequest;
-    return Effect.fn("ReportStart.handle")(function* ({ source, event }) {
+    return Effect.fnUntraced(function* ({ source, event }) {
       const reportId = source.id;
       yield* vendor.start({ reportId, days: event.days }).pipe(
         Effect.catchTag("VendorRefused", ({ reason }) =>

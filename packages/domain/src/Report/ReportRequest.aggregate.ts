@@ -38,7 +38,7 @@ export class ReportRequest extends Domain.Aggregate("ReportRequest", {
   // May this happen? Answers with events or a rejection, and changes nothing itself. `match` needs
   // an answer for every state, so a new state can't be forgotten here.
   decide: {
-    RequestReport: Effect.fn("ReportRequest.RequestReport")(function* (report, command) {
+    RequestReport: Effect.fnUntraced(function* (report, command) {
       const requestedBy = yield* authorize(Action.cases.RequestReport.make({}));
       const ownerId = yield* personBehind(requestedBy);
       return yield* ReportState.match(report, {
@@ -49,7 +49,7 @@ export class ReportRequest extends Domain.Aggregate("ReportRequest", {
         Failed: () => new AlreadyRequested(),
       });
     }),
-    RecordReportResult: Effect.fn("ReportRequest.RecordReportResult")(function* (report, command) {
+    RecordReportResult: Effect.fnUntraced(function* (report, command) {
       yield* authorize(Action.cases.RecordReportResult.make({}));
       return yield* ReportState.match(report, {
         New: () => new NotRequested(),
