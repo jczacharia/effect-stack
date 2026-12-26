@@ -59,9 +59,6 @@
     "tsrs": "catalog:",
     "vitest": "catalog:"
   },
-  "overrides": {
-    "workerd": "1.20261223.1"
-  },
   "patchedDependencies": {
     "@alchemy.run/domain@2.0.0-beta.88": "patches/@alchemy.run%2Fdomain@2.0.0-beta.88.patch"
   }

@@ -11,7 +11,6 @@
 | `oxlint.config.ts`               | Every lint rule: Oxlint's and the Effect rules (`effecttsgo/*`), chosen as Alchemy does. Also which packages may import the platform, and what the UI may import. `mise run lint` checks types too |
 | `tasks/src/lint.ts`              | The two rules no tool has. The message says what to write instead                                                                                                                                  |
 | `tsconfig.base.json`             | Type rules, and options for the Effect rules                                                                                                                                                       |
-| `tasks/src/workers.test.ts`      | Every Worker shares its compatibility and log settings                                                                                                                                             |
 | `tasks/src/dependencies.test.ts` | Exact versions, all in the catalog; one version of Effect and one of Alchemy; only tools at the root; `reference-repos/` in step with the catalog                                                  |
 | `tasks/src/docs.test.ts`         | Links, and backticked paths under the top folders, exist                                                                                                                                           |
 
@@ -22,7 +21,6 @@ To add a rule, look in this order: Oxlint's own rules (`no-restricted-imports` a
 - **One catalog.** `workspaces.catalog` in the root `package.json` holds the exact version of everything a package lists. Packages write `catalog:`, and `workspace:*` for each other. To add a dependency, put its version in the catalog, list it in the package that uses it, and run `bun install`.
 - **Isolated installs.** `linker` in `bunfig.toml` gives each package only the dependencies it lists and the root's, so the compiler refuses an import of any other.
 - **The root lists only tools**, because every package can import what the root lists.
-- **`overrides` hold exact versions only for packages nobody lists**, such as `workerd`. The rest say `catalog:`, so each version is written once.
 - **No hand-written declaration files.** `skipLibCheck` skips them, so a `declare module` in one would let a package import something it doesn't list. `moduleDetection` is `force` because a `.ts` file without imports or exports could do the same.
 - **`mise run dev`, not `bun run dev`.** `alchemy` is installed in `packages/infra`, and only mise puts it on the PATH.
 
@@ -36,7 +34,7 @@ To add a rule, look in this order: Oxlint's own rules (`no-restricted-imports` a
   - `alchemy` in `packages/server`: `@alchemy.run/cloudflare` is built on it.
   - `@effect/platform-node` in `packages/web`: the DevTools server in `vite.config.ts` runs on it.
   - `@effect/platform-bun` and `@effect/platform-node` in `packages/infra`: Alchemy runs on one under Bun and on the other under Node.js.
-  - `@alchemy.run/frontend-frameworks` in `packages/infra`: Alchemy loads it for its framework sites, such as `Website.Astro`. `Website.Vite` doesn't use it, so it may be removable: try `mise run dev` without it first.
+  - `@alchemy.run/frontend-frameworks` in `packages/infra`: `Website.EffectUI` loads its build and dev server from it.
 
 ## Editors
 
@@ -63,10 +61,10 @@ The Effect UI DevTools MCP server (`effect-ui` in `.mcp.json`) runs with `mise r
 
 ## Upgrading
 
-- `mise run update` moves every dependency in the catalog to its latest version, clones the matching source into `reference-repos/`, then runs the checks. It doesn't commit, so read the diff first. It leaves `overrides` alone.
-- To choose a version yourself, change it in `workspaces.catalog` in `package.json`, or in `overrides` for a package that has its version there. Run `bun install`, then `mise run sync-repos`.
+- `mise run update` moves every dependency in the catalog to its latest version, clones the matching source into `reference-repos/`, then runs the checks. It doesn't commit, so read the diff first.
+- To choose a version yourself, change it in `workspaces.catalog` in `package.json`. Run `bun install`, then `mise run sync-repos`.
 - Move `tsrs`, `oxlint` and `@effect/tsgo` together: each `@effect/tsgo` release supports specific versions of both. `bun install` must print `Patched`, or `skipped because its hash matches the replacement`, for both tsrs and oxlint. `--skip-missing` lets an unsupported version install anyway; lint then fails with "Unknown plugin". Then restart your editor's language server.
-- The `workerd` override is newer than the build Alchemy pins. Check whether it is still needed. `mise run check` starts no Worker, so try it under `mise run dev`.
+- `mise run check` starts no Worker, so after an upgrade also try the app under `mise run dev`.
 - After a Playwright upgrade, run `mise run test:e2e:install`.
 - Patches: `mise run patch <package>`, then `mise run patch:commit <package>`, and explain it in [patches/README.md](../patches/README.md). A clean install doesn't prove a DevTools patch works; try it in a browser under `mise run dev`.
 

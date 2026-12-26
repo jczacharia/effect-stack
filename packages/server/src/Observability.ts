@@ -48,7 +48,7 @@ export const redactedNames = Layer.succeed(UrlParams.CurrentRedactedNames, [
 const LoggerLive = ALCHEMY_DEV.pipe(Effect.map(loggerLayer), Layer.unwrap, Layer.orDie);
 
 export const ObservabilityLive = Layer.mergeAll(
-  Cloudflare.Telemetry({ headSamplingRate: 1, persist: true }),
+  Cloudflare.Telemetry(),
   // The logger is provided twice because each way alone misses some logs: `Telemetry.layer` reaches
   // routes, RPC handlers and Durable Objects, but `HttpApi` handlers keep the one they were built with.
   LoggerLive,

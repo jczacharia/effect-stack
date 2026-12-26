@@ -117,9 +117,9 @@ Never set `ALCHEMY_DEV` yourself. A deploy refuses it, because the deployed app 
 
 ## Telemetry
 
-Both Workers persist invocation logs and traces with a sampling rate of `1`, so every request is recorded. The API also provides `Cloudflare.Telemetry({ headSamplingRate: 1, persist: true })`, which exports the automatic request span, named `GET` or `POST`, and any `Effect.withSpan` or `Effect.fn` spans to Cloudflare. It is set up in `packages/server/src/Observability.ts`.
+Both Workers keep invocation logs and traces of every request, which is Cloudflare's default sampling rate. The API also provides `Cloudflare.Telemetry()`, which exports the automatic request span, named `GET` or `POST`, and any `Effect.withSpan` or `Effect.fn` spans to Cloudflare. It is set up in `packages/server/src/Observability.ts`.
 
-After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Lower the sampling rates in `packages/server/src/worker.ts`, `packages/server/src/Observability.ts`, and `packages/infra/src/stack.ts` once traffic grows. The [Cloudflare guide](docs/cloudflare.md) has the details.
+After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Once traffic grows, set a lower `headSamplingRate`: for the Website in `packages/infra/src/stack.ts`, and for the API in the `Cloudflare.Telemetry` call. The [Cloudflare guide](docs/cloudflare.md) has the details.
 
 ## Docs
 

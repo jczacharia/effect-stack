@@ -11,7 +11,6 @@ import { AuthDb } from "./Auth/AuthDb.ts";
 import { authRoutes } from "./Auth/authRoutes.ts";
 import { meRoute } from "./Auth/meRoute.ts";
 import { ObservabilityLive } from "./Observability.ts";
-import { compatibility, logs } from "./worker.ts";
 
 const AuthLive = authConfig.pipe(
   Effect.map(Auth.layer),
@@ -23,9 +22,6 @@ export default class Api extends Cloudflare.Worker<Api>()(
   "Api",
   {
     main: import.meta.url,
-    compatibility,
-    // ObservabilityLive adds `traces`. A different value here would fail the deploy.
-    observability: { enabled: true, logs },
     // Leaves 1337 to the Website, which needs it. People never open this one.
     dev: { port: 1338 },
   },

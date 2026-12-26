@@ -1,9 +1,9 @@
-import { fileURLToPath } from "node:url";
 import { defineProject } from "vitest/config";
 
 export default defineProject({
   resolve: {
-    alias: { "@/": fileURLToPath(new URL("./src/", import.meta.url)) },
+    // Reads `@/` from tsconfig.json.
+    tsconfigPaths: true,
     dedupe: ["effect"],
   },
   test: { name: "web", environment: "node" },

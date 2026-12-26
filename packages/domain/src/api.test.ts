@@ -168,7 +168,10 @@ describe("POST /api/rpc", () => {
     }),
   );
 
-  it.effect("counts the bytes actually sent, not the declared Content-Length", () =>
+  it.effect.each([
+    { sender: "gives no Content-Length", headers: {}, status: 413 },
+    { sender: "gives a false one", headers: { "content-length": "1" }, status: 400 },
+  ])("cuts off an endless body when the sender $sender", ({ headers, status }) =>
     Effect.gen(function* () {
       const handle = yield* makeHandler;
       const chunk = new TextEncoder().encode("x".repeat(1024));
@@ -182,13 +185,12 @@ describe("POST /api/rpc", () => {
       const response = yield* handle(
         streamingRequest({
           method: "POST",
-          headers: { "content-type": "application/json", "content-length": "1" },
+          headers: { "content-type": "application/json", ...headers },
           body,
           duplex: "half",
         }),
       );
-      expect(response.status).toBe(413);
-      // An endless body is cut off just past the limit instead of read to the end.
+      expect(response.status).toBe(status);
       expect(sent.chunks).toBeLessThan(MAX_RPC_REQUEST_BYTES / chunk.length + 4);
     }),
   );

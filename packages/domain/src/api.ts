@@ -1,11 +1,13 @@
+import * as ByteSize from "effect/ByteSize";
 import * as Effect from "effect/Effect";
+import * as HttpIncomingMessage from "effect/http/HttpIncomingMessage";
 import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
+import * as Result from "effect/Result";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
-import * as Stream from "effect/Stream";
 import { AppRpcs, MAX_RPC_REQUEST_BYTES, RPC_PATH } from "./rpc.ts";
 import { AppInfo, greet } from "./service.ts";
 
@@ -18,29 +20,6 @@ const isJson = (contentType: string | undefined) =>
   contentType?.split(";")[0]?.trim().toLowerCase() === "application/json";
 
 /**
- * Reads at most MAX_RPC_REQUEST_BYTES + 1 bytes of the body, whatever
- * Content-Length claims, and stops pulling once the limit is crossed.
- */
-const readBoundedBody = (request: HttpServerRequest.HttpServerRequest) =>
-  request.stream.pipe(
-    Stream.mapAccum(
-      () => 0,
-      (received, chunk: Uint8Array) => [received + chunk.length, [{ received, chunk }]] as const,
-    ),
-    Stream.takeUntil(({ received, chunk }) => received + chunk.length > MAX_RPC_REQUEST_BYTES),
-    Stream.runFold(
-      () => new Uint8Array(0),
-      (body, { chunk }) => {
-        const size = Math.min(body.length + chunk.length, MAX_RPC_REQUEST_BYTES + 1);
-        const next = new Uint8Array(size);
-        next.set(body);
-        next.set(chunk.subarray(0, size - body.length), body.length);
-        return next;
-      },
-    ),
-  );
-
-/**
  * Bounds RPC requests before the RPC server decodes them: JSON only, at most
  * MAX_RPC_REQUEST_BYTES, and no caching or content sniffing of the answer.
  */
@@ -50,12 +29,16 @@ export const RequestBounds = HttpRouter.middleware((httpEffect) =>
     if (!isJson(request.headers["content-type"])) {
       return json({ error: "Expected application/json" }, 415);
     }
-    const body = yield* Effect.result(readBoundedBody(request));
-    if (body._tag === "Failure") {
-      return json({ error: "Could not read request body" }, 400);
-    }
-    if (body.success.length > MAX_RPC_REQUEST_BYTES) {
-      return json({ error: "Request body too large" }, 413);
+    // Counts the bytes that arrive, whatever Content-Length says, and stops reading at the limit.
+    const body = yield* request.arrayBuffer.pipe(
+      Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.bytes(MAX_RPC_REQUEST_BYTES)),
+      Effect.result,
+    );
+    if (Result.isFailure(body)) {
+      const { reason } = body.failure;
+      return reason._tag === "RequestParseError" && reason.reason === "BodyTooLarge"
+        ? json({ error: "Request body too large" }, 413)
+        : json({ error: "Could not read request body" }, 400);
     }
     const web = yield* Effect.orDie(HttpServerRequest.toWeb(request));
     const bounded = HttpServerRequest.fromWeb(

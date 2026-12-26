@@ -19,7 +19,7 @@ edge.ts ── service binding ── Api Worker ◀── direct client (worker
 
 The edge only forwards requests; routing and business logic live in the API. Both Workers are public, so enforce authorization in the API, where both paths arrive.
 
-Settings that every Worker shares are in `packages/server/src/worker.ts`, with what is and isn't verified about them.
+Both Workers use Alchemy's default compatibility date and logs. From that date on, a client that disconnects interrupts the Effect handler, so its finalizers run. `alchemy dev` doesn't report disconnects, so check it on a deployed stage.
 
 ## Telemetry
 
@@ -44,7 +44,7 @@ A D1 adapter can grab its database binding in the outer Effect and return a laye
 
 `alchemy dev` uses stage `dev_$USER` with local Workers, Durable Object, and D1 data. `stack.ts` picks `Alchemy.localState()` in dev and `Cloudflare.state()` for deployed stages based on `Alchemy.ALCHEMY_DEV`. Local resource state has to sit next to the checkout's local database. If it were shared, a fresh worktree's empty database could be marked as already migrated.
 
-Run `mise run dev` from the repo root and use the Website URL it prints; the port isn't fixed. Workers AI calls are real remote requests even in local dev and need credentials.
+Run `mise run dev` from the repo root and open http://localhost:1337. It stops if that port is taken. Workers AI calls are real remote requests even in local dev and need credentials.
 
 To deploy, add a Cloudflare profile with `mise run cloudflare:profile` or select one with `ALCHEMY_PROFILE`. The first deploy may offer to create Alchemy's Cloudflare-hosted state store. That changes shared infrastructure, so get approval first.
 

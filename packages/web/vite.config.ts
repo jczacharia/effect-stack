@@ -14,7 +14,8 @@ export default defineConfig({
   plugins: [DevToolsVite.plugin(), tailwindcss()],
   optimizeDeps: { entries: ["src/entry.ts"], include: ["effect", "effect/http"] },
   resolve: {
-    alias: { "@/": fileURLToPath(new URL("./src/", import.meta.url)) },
+    // Reads `@/` from tsconfig.json.
+    tsconfigPaths: true,
     dedupe: ["effect"],
   },
   server: {

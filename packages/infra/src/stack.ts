@@ -1,7 +1,6 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import Api from "@app/server/api";
 import type { EdgeEnv } from "@app/server/edge";
-import { compatibility, logs } from "@app/server/worker";
 import * as Alchemy from "alchemy";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -58,7 +57,7 @@ export const DeployConfig = Config.all({
 // read once, when the stack module loads.
 const { stackName, basePath, prodRoute } = Effect.runSync(DeployConfig);
 
-export const App = Cloudflare.Website.Vite("App", {
+export const App = Cloudflare.Website.EffectUI("App", {
   // Absolute, so it doesn't depend on the folder Alchemy runs from.
   rootDir: `${import.meta.dirname}/../../web`,
   // Relative to rootDir. Alchemy compares this text with the last deploy's, so an absolute path
@@ -75,7 +74,6 @@ export const App = Cloudflare.Website.Vite("App", {
       "tsconfig.json",
       "vite.config.ts",
       "../server/src/edge.ts",
-      "../server/src/worker.ts",
       "../../patches/**",
       "../../tsconfig.base.json",
     ],
@@ -85,22 +83,20 @@ export const App = Cloudflare.Website.Vite("App", {
   // Static assets are matched against the full path, so API calls are
   // `<base>api/*` (`/api/*` unless deployed under a project path). Any other
   // unmatched path serves `index.html`, so client-side routes load the UI.
-  assets: {
-    runWorkerFirst: [`${basePath}api/*`],
-    notFoundHandling: "single-page-application",
-  },
+  assets: { runWorkerFirst: [`${basePath}api/*`] },
   ...Option.match(prodRoute, {
     onNone: () => ({}),
     onSome: ({ domain, routes }) => ({ domain, routes }),
   }),
-  compatibility,
+  // Tells the API when the client disconnects, because edge.ts passes the request on to it.
+  compatibility: { flags: ["request_signal_passthrough"] },
   // Stop if the port is taken, instead of moving to the next one. Google only sends people back to
   // the exact address it knows.
   dev: { port: 1337, strictPort: true },
+  // Alchemy turns logs on by default, but not when `observability` is set, as it is here for traces.
   observability: {
-    enabled: true,
-    logs,
-    traces: { enabled: true, headSamplingRate: 1, persist: true },
+    logs: { enabled: true, invocationLogs: true },
+    traces: { enabled: true },
   },
 });
 
