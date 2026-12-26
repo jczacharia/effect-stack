@@ -3,11 +3,26 @@ import { ALCHEMY_DEV } from "alchemy";
 import * as Telemetry from "alchemy/Telemetry";
 import { formatJsonRecord } from "alchemy/Util/LogRecord";
 import * as Cause from "effect/Cause";
+import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as ErrorReporter from "effect/ErrorReporter";
 import * as UrlParams from "effect/http/UrlParams";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
+
+/**
+ * What Cloudflare records for every Worker here. REDACT_QUERY_STRINGS drops the query string from
+ * every recorded URL. Google's one-time sign-in code is in one, but so is anything you search by.
+ */
+export const workerObservability = Config.Boolean("REDACT_QUERY_STRINGS").pipe(
+  Config.withDefault(false),
+  Config.map((redactQueryString) => ({
+    redactQueryString,
+    // Alchemy leaves these two off once any setting here is given.
+    logs: { enabled: true, invocationLogs: true },
+    traces: { enabled: true },
+  })),
+);
 
 /**
  * One log per console call, through the method for its level. Cloudflare reads the level from that

@@ -10,7 +10,7 @@ import { authConfig } from "./Auth/AuthConfig.ts";
 import { AuthDb } from "./Auth/AuthDb.ts";
 import { authRoutes } from "./Auth/authRoutes.ts";
 import { meRoute } from "./Auth/meRoute.ts";
-import { ObservabilityLive } from "./Observability.ts";
+import { ObservabilityLive, workerObservability } from "./Observability.ts";
 
 const AuthLive = authConfig.pipe(
   Effect.map(Auth.layer),
@@ -20,11 +20,14 @@ const AuthLive = authConfig.pipe(
 
 export default class Api extends Cloudflare.Worker<Api>()(
   "Api",
-  {
-    main: import.meta.url,
-    // Leaves 1337 to the Website, which needs it. People never open this one.
-    dev: { port: 1338 },
-  },
+  workerObservability.pipe(
+    Effect.map((observability) => ({
+      main: import.meta.url,
+      observability,
+      // Leaves 1337 to the Website, which needs it. People never open this one.
+      dev: { port: 1338 },
+    })),
+  ),
   Effect.gen(function* () {
     const handler = yield* HttpRouter.toHttpEffect(Layer.mergeAll(apiRoutes, authRoutes, meRoute));
     return {

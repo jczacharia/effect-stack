@@ -1,6 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import Api from "@app/server/api";
 import type { EdgeEnv } from "@app/server/edge";
+import { workerObservability } from "@app/server/Observability";
 import * as Alchemy from "alchemy";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
@@ -56,6 +57,7 @@ export const DeployConfig = Config.all({
 // Alchemy.Stack takes its name as a plain string, so the deploy settings are
 // read once, when the stack module loads.
 const { stackName, basePath, prodRoute } = Effect.runSync(DeployConfig);
+const observability = Effect.runSync(workerObservability);
 
 export const App = Cloudflare.Website.EffectUI("App", {
   // Absolute, so it doesn't depend on the folder Alchemy runs from.
@@ -93,11 +95,7 @@ export const App = Cloudflare.Website.EffectUI("App", {
   // Stop if the port is taken, instead of moving to the next one. Google only sends people back to
   // the exact address it knows.
   dev: { port: 1337, strictPort: true },
-  // Alchemy turns logs on by default, but not when `observability` is set, as it is here for traces.
-  observability: {
-    logs: { enabled: true, invocationLogs: true },
-    traces: { enabled: true },
-  },
+  observability,
 });
 
 /** Compiles only if the Website binds everything the edge reads. */

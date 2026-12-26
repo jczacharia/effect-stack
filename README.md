@@ -119,7 +119,9 @@ Never set `ALCHEMY_DEV` yourself. A deploy refuses it, because the deployed app 
 
 Both Workers keep invocation logs and traces of every request, which is Cloudflare's default sampling rate. The API also provides `Cloudflare.Telemetry()`, which exports the automatic request span, named `GET` or `POST`, and any `Effect.withSpan` or `Effect.fn` spans to Cloudflare. It is set up in `packages/server/src/Observability.ts`.
 
-After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Once traffic grows, set a lower `headSamplingRate`: for the Website in `packages/infra/src/stack.ts`, and for the API in the `Cloudflare.Telemetry` call. The [Cloudflare guide](docs/cloudflare.md) has the details.
+After a deploy, request `/api/health` and open **Workers & Pages → App / Api → Observability**. Once traffic grows, set a lower `headSamplingRate` in `workerObservability`, in `packages/server/src/Observability.ts`.
+
+Cloudflare records the full URL of each request, and Google's sign-in callback carries a one-time code in its URL. Set `REDACT_QUERY_STRINGS=true` where the variables above go to drop every query string from logs and traces, in both Workers. It is `false` by default. The [Cloudflare guide](docs/cloudflare.md) has the details.
 
 ## Docs
 

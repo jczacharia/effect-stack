@@ -1,12 +1,13 @@
 import { assert, describe, it } from "@effect/vitest";
 import { logChildLine } from "alchemy/Util/LogRecord";
 import * as Cause from "effect/Cause";
+import * as ConfigProvider from "effect/ConfigProvider";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as UrlParams from "effect/http/UrlParams";
 import * as Layer from "effect/Layer";
 import * as Predicate from "effect/Predicate";
-import { crashReporter, loggerLayer, redactedNames } from "./Observability.ts";
+import { crashReporter, loggerLayer, redactedNames, workerObservability } from "./Observability.ts";
 
 type Entry = { readonly method: string; readonly value: unknown };
 
@@ -134,6 +135,31 @@ describe("observability", () => {
         assert.isTrue(UrlParams.isRedactedName(name, names), name);
       }
       assert.isFalse(UrlParams.isRedactedName("days", names));
+    }),
+  );
+});
+
+describe("workerObservability", () => {
+  const read = (env: Record<string, string>) =>
+    workerObservability.parse(ConfigProvider.fromUnknown(env));
+
+  it.effect("keeps logs and traces, with query strings unless told to drop them", () =>
+    Effect.gen(function* () {
+      const byDefault = yield* read({});
+      assert.deepStrictEqual(byDefault, {
+        redactQueryString: false,
+        logs: { enabled: true, invocationLogs: true },
+        traces: { enabled: true },
+      });
+      const redacted = yield* read({ REDACT_QUERY_STRINGS: "true" });
+      assert.deepStrictEqual(redacted, { ...byDefault, redactQueryString: true });
+    }),
+  );
+
+  it.effect("refuses a value that is neither true nor false", () =>
+    Effect.gen(function* () {
+      const error = yield* read({ REDACT_QUERY_STRINGS: "maybe" }).pipe(Effect.flip);
+      assert.include(error.message, "REDACT_QUERY_STRINGS");
     }),
   );
 });
