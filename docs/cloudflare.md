@@ -9,15 +9,15 @@ Browser / client
           │
           ▼
 Website (Cloudflare.Website.Vite) ── static assets
-          │ <base>api/*, runWorkerFirst
+          │ <base>api and <base>api/*, runWorkerFirst
           ▼
-edge.ts ── service binding ── Api Worker ◀── direct client (workers.dev)
-                                   │  GET /api/health, POST /api/rpc
-                                   ├── domain services
-                                   └── D1 / Durable Objects / AI, when added
+edge.ts ── service binding ── Api Worker (no address of its own)
+                                   │  routes in packages/server/src/appRoutes.ts
+                                   ├── D1: people, sessions and keys
+                                   └── Durable Objects: reports
 ```
 
-The edge only forwards requests; routing and business logic live in the API. Both Workers are public, so enforce authorization in the API, where both paths arrive.
+The edge only forwards requests; routing and business logic live in the API. The API has no public URL (`workersDev: false`), so everyone comes in through the Website. The Website forwards every API call, though, so anyone can still call every endpoint: enforce authorization in the API.
 
 Both Workers use Alchemy's default compatibility date and logs. From that date on, a client that disconnects interrupts the Effect handler, so its finalizers run. `alchemy dev` doesn't report disconnects, so check it on a deployed stage.
 

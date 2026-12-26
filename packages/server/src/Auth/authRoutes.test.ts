@@ -1,3 +1,4 @@
+import { PeopleUnavailable } from "@app/domain/Identity/People.rpc";
 import { SessionUnavailable } from "@app/domain/Identity/Session.middleware";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { assert, layer } from "@effect/vitest";
@@ -30,6 +31,7 @@ const served = HttpRouter.serve(authRoutes, {
       fetch: LocalUserFailed.make({ cause: "no table" }),
       session: () => SessionUnavailable.make(),
       agent: () => SessionUnavailable.make(),
+      removeAccess: () => PeopleUnavailable.make(),
     }),
   ),
   Layer.provideMerge(NodeHttpServer.layerTest),

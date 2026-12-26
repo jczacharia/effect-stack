@@ -16,8 +16,11 @@ export const apiHeaders = { "cache-control": "no-store", "x-content-type-options
 const json = (body: unknown, status = 200) =>
   HttpServerResponse.jsonUnsafe(body, { status, headers: apiHeaders });
 
+/** Our RPC and Better Auth take plain JSON. Domain sends one JSON value per line. */
+const JSON_TYPES = ["application/json", "application/x-ndjson"];
+
 const isJson = (contentType: string | undefined) =>
-  contentType?.split(";")[0]?.trim().toLowerCase() === "application/json";
+  JSON_TYPES.includes(contentType?.split(";")[0]?.trim().toLowerCase() ?? "");
 
 /**
  * Bounds RPC requests before the RPC server decodes them: JSON only, at most

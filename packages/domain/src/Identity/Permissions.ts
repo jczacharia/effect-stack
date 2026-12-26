@@ -11,6 +11,8 @@ export const Action = Schema.TaggedUnion({
   RecordReportResult: {},
   /** `null` when the report doesn't exist, so that looks the same as not being allowed. */
   ReadReport: { ownerId: Schema.NullOr(UserId) },
+  /** Ends the access of the person with this id. */
+  RemoveAccess: { userId: UserId },
 });
 export type Action = typeof Action.Type;
 
@@ -38,6 +40,13 @@ export const isAllowed = (actor: Actor, action: Action): boolean =>
         Agent: ({ userId }) => userId === ownerId,
         System: () => false,
       }),
+    RemoveAccess: ({ userId: target }) =>
+      Actor.match(actor, {
+        // Not their own, so nobody locks themselves out by mistake.
+        User: ({ userId, role }) => role === "admin" && userId !== target,
+        Agent: () => false,
+        System: () => false,
+      }),
   });
 
 /** What someone who is refused gets to read. Agents see it too, so it says who could do it. */
@@ -45,6 +54,7 @@ const reasons: { readonly [Tag in Action["_tag"]]: string } = {
   RequestReport: "Only a person, or an agent acting for one, can request a report.",
   RecordReportResult: "Only the system can record a report's result.",
   ReadReport: "Only its owner or an admin can see this report.",
+  RemoveAccess: "Only an admin can remove someone's access, and not their own.",
 };
 
 /** Refuses with `Forbidden` unless the current actor may do this. Returns the actor. */

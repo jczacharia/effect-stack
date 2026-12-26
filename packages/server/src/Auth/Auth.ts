@@ -1,6 +1,8 @@
 import { BetterAuth } from "@alchemy.run/better-auth";
 import type { Actor } from "@app/domain/Identity/Actor";
+import type { NoSuchPerson, PeopleUnavailable } from "@app/domain/Identity/People.rpc";
 import type { SessionUnavailable } from "@app/domain/Identity/Session.middleware";
+import type { UserId } from "@app/domain/Identity/User.id";
 import { RuntimeContext } from "alchemy";
 import type { HttpEffect } from "alchemy/Http";
 import * as Context from "effect/Context";
@@ -17,6 +19,7 @@ import { googleProvider, onlyAllowedGoogleAccounts } from "./googleSignIn.ts";
 import { ensureLocalUser, type LocalUserFailed } from "./LocalUser.ts";
 import { readKey } from "./readKey.ts";
 import { readSession, type SessionAnswer } from "./readSession.ts";
+import { removeAccess } from "./removeAccess.ts";
 
 /** Google sign-in, and who may use it. At least one of the two lists has an entry. */
 export interface GoogleSettings {
@@ -61,6 +64,10 @@ export class Auth extends Context.Service<
     readonly agent: (
       key: Redacted.Redacted,
     ) => Effect.Effect<Option.Option<Actor>, SessionUnavailable>;
+    /** Ends someone's access for good. Ask `authorize` first. */
+    readonly removeAccess: (
+      userId: UserId,
+    ) => Effect.Effect<void, NoSuchPerson | PeopleUnavailable>;
   }
 >()("app/Auth") {
   static readonly layer = (settings: AuthSettings) =>
@@ -89,10 +96,15 @@ export class Auth extends Context.Service<
           );
         const agent: Auth["Service"]["agent"] = (key) =>
           readKey(auth.auth, key).pipe(Effect.provide(RuntimeContext.phantom));
-        if (!settings.localUser) return { fetch: auth.fetch, session, agent };
-        return {
+        const service = {
           session,
           agent,
+          removeAccess: (userId: UserId) =>
+            removeAccess(auth.auth, userId).pipe(Effect.provide(RuntimeContext.phantom)),
+        };
+        if (!settings.localUser) return { ...service, fetch: auth.fetch };
+        return {
+          ...service,
           fetch: Effect.gen(function* () {
             const request = yield* HttpServerRequest.HttpServerRequest;
             // Here, because the database can't be reached before the first request.

@@ -73,7 +73,7 @@ A prompt for an agent: "Read AGENTS.md and docs/. Adapt this starter for an appl
 
 Set up a Cloudflare profile with `mise run cloudflare:profile`, or point `ALCHEMY_PROFILE` at an existing one. `mise run deploy` deploys the `prod` stage. The first deploy may offer to create Cloudflare-hosted Alchemy state.
 
-Both Workers are public. The API answers on its workers.dev URL and through the Website's service binding, so any authentication you add has to cover both.
+The API has no public URL of its own. The Website passes every call on to it, though, so anyone can call every endpoint. `packages/server/src/FrontDoor.ts` refuses calls from other sites, and each endpoint decides who gets an answer.
 
 ### Environment variables
 
@@ -124,6 +124,8 @@ Agents and scripts send `Authorization: Bearer <key>`. A key acts for the person
 | `POST /api/auth/api-key/create` | `{ "name": … }`  | Makes a key. This answer is the only one that shows it. |
 | `GET /api/auth/api-key/list`    |                  | Lists your keys: names, first characters and dates.     |
 | `POST /api/auth/api-key/delete` | `{ "keyId": … }` | Deletes one of your keys. It stops working at once.     |
+
+An admin ends someone's access with the `RemoveAccess` call on `/api/people` (`packages/domain/src/Identity/People.rpc.ts`). It signs them out, deletes their keys and refuses their next sign-in. There is no page for it yet.
 
 ## Telemetry
 

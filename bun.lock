@@ -38,6 +38,7 @@
       "name": "@app/infra",
       "dependencies": {
         "@alchemy.run/cloudflare": "catalog:",
+        "@alchemy.run/domain": "catalog:",
         "@alchemy.run/frontend-frameworks": "catalog:",
         "@app/server": "workspace:*",
         "@app/web": "workspace:*",

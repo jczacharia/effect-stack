@@ -1,8 +1,10 @@
 import { Memory } from "@alchemy.run/better-auth";
 import * as Domain from "@alchemy.run/domain";
+import { PEOPLE_PATH, PeopleRpcs } from "@app/domain/Identity/People.rpc";
 import { ReportVendor } from "@app/domain/Report/ReportVendor.external";
 import { Reports, ReportsHandlers } from "@app/domain/Reports.model";
 import { ReportsApi } from "@app/domain/ReportsApi.api";
+import { AppInfo } from "@app/domain/service";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { assert } from "@effect/vitest";
 import { RuntimeContext } from "alchemy";
@@ -17,12 +19,13 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as RpcClient from "effect/rpc/RpcClient";
+import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as Schema from "effect/Schema";
 import * as Socket from "effect/socket/Socket";
+import { appRoutes } from "../appRoutes.ts";
 import { Auth, type AuthSettings } from "./Auth.ts";
-import { authRoutes } from "./authRoutes.ts";
 import { LOCAL_USER } from "./LocalUser.ts";
-import { meRoute } from "./meRoute.ts";
 import { SessionLive } from "./Session.ts";
 
 /** Better Auth's tables, by name. A test changes a row to play someone else's part. */
@@ -42,11 +45,6 @@ const settings = (adminEmails: ReadonlyArray<string> = []): AuthSettings => ({
 const VendorTest = ReportVendor.toLayer(Effect.succeed({ start: () => Effect.succeed({}) }));
 const Model = Reports.layer(ReportsHandlers).pipe(
   Layer.provide(Layer.merge(VendorTest, Domain.InMemory)),
-);
-
-const reportsRoute = ReportsApi.pipe(
-  Effect.map((api) => HttpRouter.add("*", "/api", api.fetch)),
-  Layer.unwrap,
 );
 
 /** The test server's own address. */
@@ -69,13 +67,14 @@ export const serverAndPage = (baseURL?: string) =>
     );
   }).pipe(Layer.effect(HttpClient.HttpClient), Layer.provideMerge(NodeHttpServer.layerTest));
 
-/** Sign-in, "who am I" and the Reports Api on a real HTTP server, all in memory. */
+/** The Api Worker's routes on a real HTTP server, all in memory. */
 export const served = (tables: Tables = {}, adminEmails: ReadonlyArray<string> = []) =>
-  HttpRouter.serve(Layer.mergeAll(authRoutes, meRoute, reportsRoute), {
+  HttpRouter.serve(appRoutes, {
     disableLogger: true,
     disableListenLog: true,
   }).pipe(
     Layer.provide(SessionLive),
+    Layer.provide(AppInfo.layer("Test app")),
     Layer.provide(Auth.layer(settings(adminEmails)).pipe(Layer.provide(Memory(tables)))),
     Layer.provideMerge(Model),
     Layer.provideMerge(serverAndPage()),
@@ -126,14 +125,29 @@ export const createKey = Effect.fnUntraced(function* (cookie: string, name = "a 
 
 export const bearer = (key: string) => ({ authorization: `Bearer ${key}` });
 
-/** The Reports Api as a client that sends these headers calls it. An open page is a WebSocket. */
-export const reportsWith = Effect.fnUntraced(function* (headers: Record<string, string>) {
-  const origin = yield* ownOrigin;
-  const withCookie = HttpClient.HttpClient.pipe(
+/** An HTTP client that sends these headers and needs full addresses. */
+const clientWith = (headers: Record<string, string>) =>
+  HttpClient.HttpClient.pipe(
     Effect.map(HttpClient.mapRequest(HttpClientRequest.setHeaders(headers))),
     Layer.effect(HttpClient.HttpClient),
     Layer.provide(FetchHttpClient.layer),
   );
+
+/** The people calls, as a client that sends these headers makes them. */
+export const peopleWith = Effect.fnUntraced(function* (headers: Record<string, string>) {
+  const origin = yield* ownOrigin;
+  return yield* RpcClient.make(PeopleRpcs).pipe(
+    Effect.provide(
+      RpcClient.layerProtocolHttp({ url: `${origin}${PEOPLE_PATH}` }).pipe(
+        Layer.provide([clientWith(headers), RpcSerialization.layerJson]),
+      ),
+    ),
+  );
+});
+
+/** The Reports Api as a client that sends these headers calls it. An open page is a WebSocket. */
+export const reportsWith = Effect.fnUntraced(function* (headers: Record<string, string>) {
+  const origin = yield* ownOrigin;
   const sockets = Layer.succeed(
     Socket.WebSocketConstructor,
     // Node's WebSocket can send headers, which the browser type we compile against doesn't know.
@@ -142,7 +156,7 @@ export const reportsWith = Effect.fnUntraced(function* (headers: Record<string, 
   return yield* ReportsApi.client.pipe(
     Effect.provide(
       Domain.protocolWebSocket(`${origin}/api`).pipe(
-        Layer.provide(Layer.merge(withCookie, sockets)),
+        Layer.provide(Layer.merge(clientWith(headers), sockets)),
       ),
     ),
   );

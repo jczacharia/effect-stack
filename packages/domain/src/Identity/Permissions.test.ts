@@ -13,11 +13,12 @@ const keyId = ApiKeyId.make("key-1");
 
 const { User, Agent, System } = Actor.cases;
 
-// Every action, on a report that belongs to Ada.
+// Every action, on Ada or on a report that belongs to her.
 const actions = {
   RequestReport: Action.cases.RequestReport.make({}),
   RecordReportResult: Action.cases.RecordReportResult.make({}),
   ReadReport: Action.cases.ReadReport.make({ ownerId: ada }),
+  RemoveAccess: Action.cases.RemoveAccess.make({ userId: ada }),
 } satisfies { readonly [Tag in Action["_tag"]]: Action }; // a new action must be added here
 
 type Row = readonly [
@@ -31,12 +32,12 @@ const no = false;
 
 // prettier-ignore
 const table: ReadonlyArray<Row> = [
-  ["the owner", User.make({ userId: ada, role: "member" }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes }],
-  ["another member", User.make({ userId: UserId.make("bob"), role: "member" }), { RequestReport: yes, RecordReportResult: no, ReadReport: no }],
-  ["an admin", User.make({ userId: root, role: "admin" }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes }],
-  ["the owner's agent", Agent.make({ userId: ada, keyId }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes }],
-  ["an admin's agent", Agent.make({ userId: root, keyId }), { RequestReport: yes, RecordReportResult: no, ReadReport: no }],
-  ["the system", System.make({}), { RequestReport: no, RecordReportResult: yes, ReadReport: no }],
+  ["the owner", User.make({ userId: ada, role: "member" }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes, RemoveAccess: no }],
+  ["another member", User.make({ userId: UserId.make("bob"), role: "member" }), { RequestReport: yes, RecordReportResult: no, ReadReport: no, RemoveAccess: no }],
+  ["an admin", User.make({ userId: root, role: "admin" }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes, RemoveAccess: yes }],
+  ["the owner's agent", Agent.make({ userId: ada, keyId }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes, RemoveAccess: no }],
+  ["an admin's agent", Agent.make({ userId: root, keyId }), { RequestReport: yes, RecordReportResult: no, ReadReport: no, RemoveAccess: no }],
+  ["the system", System.make({}), { RequestReport: no, RecordReportResult: yes, ReadReport: no, RemoveAccess: no }],
 ];
 
 for (const [who, actor, allowed] of table) {
@@ -46,11 +47,17 @@ for (const [who, actor, allowed] of table) {
         RequestReport: isAllowed(actor, actions.RequestReport),
         RecordReportResult: isAllowed(actor, actions.RecordReportResult),
         ReadReport: isAllowed(actor, actions.ReadReport),
+        RemoveAccess: isAllowed(actor, actions.RemoveAccess),
       },
       allowed,
     );
   });
 }
+
+it("an admin can't remove their own access", () => {
+  const admin = User.make({ userId: root, role: "admin" });
+  assert.isFalse(isAllowed(admin, Action.cases.RemoveAccess.make({ userId: root })));
+});
 
 it("only an admin may read a report that doesn't exist, so nobody else can tell", () => {
   const missing = Action.cases.ReadReport.make({ ownerId: null });

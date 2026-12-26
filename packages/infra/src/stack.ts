@@ -1,4 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as DomainCloudflare from "@alchemy.run/domain/Cloudflare";
 import Api from "@app/server/api";
 import type { EdgeEnv } from "@app/server/edge";
 import { workerObservability } from "@app/server/Observability";
@@ -83,9 +84,9 @@ export const App = Cloudflare.Website.EffectUI("App", {
   },
   env: { API: Api, BASE_PATH: basePath },
   // Static assets are matched against the full path, so API calls are
-  // `<base>api/*` (`/api/*` unless deployed under a project path). Any other
+  // `<base>api` and `<base>api/*` (`/api` unless deployed under a project path). Any other
   // unmatched path serves `index.html`, so client-side routes load the UI.
-  assets: { runWorkerFirst: [`${basePath}api/*`] },
+  assets: { runWorkerFirst: [`${basePath}api`, `${basePath}api/*`] },
   ...Option.match(prodRoute, {
     onNone: () => ({}),
     onSome: ({ domain, routes }) => ({ domain, routes }),
@@ -113,7 +114,7 @@ const state = Layer.unwrap(
 // The stack name keys Alchemy state and prefixes resource names.
 export default Alchemy.Stack(
   stackName,
-  { providers: Cloudflare.providers(), state },
+  { providers: Layer.mergeAll(Cloudflare.providers(), DomainCloudflare.providers()), state },
   Effect.gen(function* () {
     yield* Api;
     const app = yield* App;
