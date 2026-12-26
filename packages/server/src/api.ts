@@ -13,6 +13,8 @@ import { AuthDb } from "./Auth/AuthDb.ts";
 import { SessionLive } from "./Auth/Session.ts";
 import { ObservabilityLive, workerObservability } from "./Observability.ts";
 import { SimulatedVendor } from "./SimulatedVendor.ts";
+import { SimulatedVendorKeys } from "./Webhooks/SimulatedVendorKeys.ts";
+import { WebhooksLive } from "./Webhooks/WebhooksLive.ts";
 
 const AuthLive = authConfig.pipe(
   Effect.map(Auth.layer),
@@ -25,7 +27,9 @@ const ReportsLive = Reports.layer(ReportsHandlers).pipe(
   Layer.provide([DomainCloudflare.layerDurableObjects(), SimulatedVendor]),
 );
 
-const ApiLive = Layer.merge(SessionLive, ReportsLive).pipe(
+const ApiLive = SessionLive.pipe(
+  Layer.provideMerge(WebhooksLive.pipe(Layer.provide(SimulatedVendorKeys.layer))),
+  Layer.provideMerge(ReportsLive),
   Layer.provideMerge(AuthLive),
   // Better Auth logs with the logger it was built with, so build it on top of observability.
   Layer.provideMerge(ObservabilityLive),

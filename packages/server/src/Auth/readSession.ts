@@ -2,12 +2,12 @@ import type { Role } from "@app/domain/Identity/Actor";
 import { SessionUnavailable } from "@app/domain/Identity/Session.middleware";
 import { UserId } from "@app/domain/Identity/User.id";
 import type { RuntimeContext } from "alchemy";
-import * as Array from "effect/Array";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Cookies from "effect/http/Cookies";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import { roleOf } from "./roleOf.ts";
 
 /** The parts of Better Auth's answer we use. */
 const StoredSession = Schema.Struct({
@@ -79,10 +79,7 @@ export const readSession = Effect.fn("Auth.readSession")(
         Option.map(({ user }) => ({
           userId: user.id,
           name: user.name,
-          role:
-            user.emailVerified && Array.contains(adminEmails, user.email.toLowerCase())
-              ? ("admin" as const)
-              : ("member" as const),
+          role: roleOf(user, adminEmails),
         })),
       ),
       cookies: Cookies.fromSetCookie(answer.headers.getSetCookie()),

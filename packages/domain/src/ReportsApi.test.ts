@@ -1,5 +1,6 @@
 import * as Domain from "@alchemy.run/domain";
 import { assert, it, layer } from "@effect/vitest";
+import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Headers from "effect/http/Headers";
@@ -14,6 +15,7 @@ import { CurrentActor } from "./Identity/CurrentActor.context.ts";
 import { Session, Unauthorized } from "./Identity/Session.middleware.ts";
 import { UserId } from "./Identity/User.id.ts";
 import { RecordReportResult, ReportResult } from "./Report/RecordReportResult.command.ts";
+import { MAX_LISTED_REPORTS } from "./Report/ReportList.view.ts";
 import { ReportRequest } from "./Report/ReportRequest.aggregate.ts";
 import { ReportRequestId } from "./Report/ReportRequest.id.ts";
 import { ReportVendor } from "./Report/ReportVendor.external.ts";
@@ -75,7 +77,9 @@ const adaRequests = Effect.fnUntraced(function* (id: string) {
   return { client, reportId };
 });
 
-type StatusClient = Effect.Success<typeof ReportsApi.clientInProcess>["ReportStatus"];
+type Client = Effect.Success<typeof ReportsApi.clientInProcess>;
+type StatusClient = Client["ReportStatus"];
+type ListClient = Client["ReportList"];
 
 /** Every way to read a report. `satisfies` makes a new one fail to compile until it is here. */
 const refusedReads = (status: StatusClient, reportId: ReportRequestId) =>
@@ -87,6 +91,19 @@ const refusedReads = (status: StatusClient, reportId: ReportRequestId) =>
       watch: status.watch(reportId).pipe(Stream.runHead, Effect.flip),
       events: status.events(reportId).pipe(Stream.runHead, Effect.flip),
     } satisfies { readonly [Read in keyof StatusClient]: unknown },
+    { concurrency: "unbounded" },
+  );
+
+/** The same for someone's list. */
+const refusedLists = (reports: ListClient, userId: UserId) =>
+  Effect.all(
+    {
+      get: Effect.flip(reports.get(userId)),
+      snapshot: Effect.flip(reports.snapshot(userId)),
+      list: Effect.flip(reports.list(userId)),
+      watch: reports.watch(userId).pipe(Stream.runHead, Effect.flip),
+      events: reports.events(userId).pipe(Stream.runHead, Effect.flip),
+    } satisfies { readonly [Read in keyof ListClient]: unknown },
     { concurrency: "unbounded" },
   );
 
@@ -104,6 +121,12 @@ it("clients can call exactly this", () => {
       "ReportStatus.list",
       "ReportStatus.watch",
       "ReportStatus.events",
+      // And each of these is for one person's reports.
+      "ReportList.get",
+      "ReportList.snapshot",
+      "ReportList.list",
+      "ReportList.watch",
+      "ReportList.events",
     ],
   );
 });
@@ -123,7 +146,8 @@ layer(World)("ReportsApi", (it) => {
       const reportId = ReportRequestId.make("strangers");
       const command = yield* Effect.flip(client.RequestReport({ reportId, days: 90 }));
       const reads = yield* refusedReads(client.ReportStatus, reportId);
-      for (const error of [command, ...Object.values(reads)]) {
+      const lists = yield* refusedLists(client.ReportList, ada);
+      for (const error of [command, ...Object.values(reads), ...Object.values(lists)]) {
         assert.propertyVal(error, "_tag", "Unauthorized");
       }
     }),
@@ -139,7 +163,12 @@ layer(World)("ReportsApi", (it) => {
         const { reportId } = yield* adaRequests(`seen by ${who}`);
         const client = yield* clientFor(actor);
         const status = yield* client.ReportStatus.get(reportId);
-        assert.deepStrictEqual(status, { ownerId: ada, status: "requested", reason: null });
+        assert.deepStrictEqual(status, {
+          ownerId: ada,
+          days: 90,
+          status: "requested",
+          reason: null,
+        });
       }),
     );
   }
@@ -159,9 +188,59 @@ layer(World)("ReportsApi", (it) => {
           assert.propertyVal(error, "_tag", "Forbidden");
         }
         assert.deepStrictEqual(absent, hidden);
+        const lists = yield* refusedLists(client.ReportList, ada);
+        for (const error of Object.values(lists)) {
+          assert.propertyVal(error, "_tag", "Forbidden");
+        }
       }),
     );
   }
+
+  it.effect("someone's list has only their reports, newest first, with their latest status", () =>
+    Effect.gen(function* () {
+      const carol = UserId.make("carol");
+      yield* adaRequests("not in the list");
+      const client = yield* clientFor(User.make({ userId: carol, role: "member" }));
+      const older = ReportRequestId.make("older");
+      const newer = ReportRequestId.make("newer");
+      yield* client.RequestReport({ reportId: older, days: 30 }, { consistency: "strong" });
+      yield* client.RequestReport({ reportId: newer, days: 60 }, { consistency: "strong" });
+      const reports = yield* ReportRequest;
+      const result = ReportResult.cases.Failed.make({ reason: "no accounts" });
+      yield* reports
+        .send(RecordReportResult.make({ reportId: older, result }))
+        .pipe(Effect.provideService(CurrentActor, System.make({})));
+      const list = yield* client.ReportList.watch(carol).pipe(
+        Stream.map(({ state }) => state?.reports ?? []),
+        Stream.filter((listed) => listed.some(({ status }) => status === "failed")),
+        Stream.runHead,
+        Effect.flatMap(Effect.fromOption),
+      );
+      assert.deepStrictEqual(
+        list.map(({ reportId, days, status }) => ({ reportId, days, status })),
+        [
+          { reportId: newer, days: 60, status: "requested" },
+          { reportId: older, days: 30, status: "failed" },
+        ],
+      );
+    }),
+  );
+
+  it.effect("a full list drops the oldest report", () =>
+    Effect.gen(function* () {
+      const dan = UserId.make("dan");
+      const client = yield* clientFor(User.make({ userId: dan, role: "member" }));
+      const ids = Array.makeBy(MAX_LISTED_REPORTS + 1, (n) => ReportRequestId.make(`dan-${n}`));
+      yield* Effect.forEach(ids, (reportId) =>
+        client.RequestReport({ reportId, days: 30 }, { consistency: "strong" }),
+      );
+      const list = yield* client.ReportList.get(dan);
+      assert.deepStrictEqual(
+        list?.reports.map(({ reportId }) => reportId),
+        ids.slice(1).reverse(),
+      );
+    }),
+  );
 
   it.effect("an open page follows the report until it is ready", () =>
     Effect.gen(function* () {

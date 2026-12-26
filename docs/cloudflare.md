@@ -9,7 +9,7 @@ Browser / client
           │
           ▼
 Website (Cloudflare.Website.Vite) ── static assets
-          │ <base>api and <base>api/*, runWorkerFirst
+          │ <base>api, <base>api/* and <base>webhooks/*, runWorkerFirst
           ▼
 edge.ts ── service binding ── Api Worker (no address of its own)
                                    │  routes in packages/server/src/appRoutes.ts
@@ -17,7 +17,7 @@ edge.ts ── service binding ── Api Worker (no address of its own)
                                    └── Durable Objects: reports
 ```
 
-The edge only forwards requests; routing and business logic live in the API. The API has no public URL (`workersDev: false`), so everyone comes in through the Website. The Website forwards every API call, though, so anyone can still call every endpoint: enforce authorization in the API.
+The edge only forwards requests; routing and business logic live in the API. The API has no public URL (`workersDev: false`), so everyone comes in through the Website. The Website forwards every API call and webhook, though, so anyone can still call every endpoint: enforce authorization in the API.
 
 Both Workers use Alchemy's default compatibility date and logs. From that date on, a client that disconnects interrupts the Effect handler, so its finalizers run. `alchemy dev` doesn't report disconnects, so check it on a deployed stage.
 
@@ -56,9 +56,7 @@ To deploy, add a Cloudflare profile with `mise run cloudflare:profile` or select
 
 ## Identity and authorization
 
-When the product needs protected data, pick an authentication scheme. Don't assume forwarded requests carry a verified identity.
-
-Turn verified identity into a platform-independent, request-scoped service and check authorization inside application operations. Treat a missing identity as unauthenticated. Knowing who someone is and deciding what they can do are separate jobs.
+Better Auth signs people in, in `packages/server/src/Auth/`. Its session or API key becomes a `CurrentActor`, which belongs to one request and knows nothing of the platform. Every operation that needs a permission calls `authorize`, which reads it. Don't assume a forwarded request carries a verified identity: without a session or key, there is no actor. Knowing who someone is and deciding what they can do are separate jobs.
 
 `packages/web/public/_headers` sets the CSP for static assets. Set security headers for API responses in the API itself. Keep the deployed CSP strict even if the dev server needs something looser.
 
@@ -74,4 +72,4 @@ Turn verified identity into a platform-independent, request-scoped service and c
 
 The Website serves a client-rendered Effect UI app from static assets. Effect UI can also render on the server: `HtmlServer` renders a component to HTML, `effect/ui/html/HtmlServerVite` serves pages from a Vite build, and the client entry hydrates what the server rendered with `HtmlHydrate` instead of mounting with `BrowserHost`. See the server rendering guide in `packages/web/node_modules/effect/ai-docs/src/90_ui/09_server/` (`10_server-rendering.ts`, `20_hydration.ts`), and the source in `reference-repos/effect/packages/effect/src/ui/`.
 
-This is a variant, not the default. Prerendered pages can still ship as assets. Rendering at request time needs the Website Worker to run the server bundle for page requests instead of only forwarding `/api/*`, which changes `edge.ts` and `runWorkerFirst` and adds hydration checks. Plan it as its own change.
+This is a variant, not the default. Prerendered pages can still ship as assets. Rendering at request time needs the Website Worker to run the server bundle for page requests instead of only forwarding `/api/*` and `/webhooks/*`, which changes `edge.ts` and `runWorkerFirst` and adds hydration checks. Plan it as its own change.

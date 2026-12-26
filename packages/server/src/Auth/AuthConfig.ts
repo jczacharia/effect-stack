@@ -67,7 +67,20 @@ const readBaseURL = Effect.fnUntraced(function* (dev: boolean) {
   return url.origin;
 });
 
-const readGoogle = Effect.gen(function* () {
+/** `alchemy dev` always serves the app here. See `packages/infra/src/stack.ts`. */
+const LOCAL_ORIGIN = "http://localhost:1337";
+
+/**
+ * Better Auth never sees `BASE_PATH`, because the Website takes it off each address. So under one,
+ * we have to say where Google must send people back to.
+ */
+const readRedirect = Effect.fnUntraced(function* (baseURL: string | undefined) {
+  const basePath = yield* Config.String("BASE_PATH").pipe(Config.withDefault("/"));
+  if (basePath === "/") return {};
+  return { redirectURI: `${baseURL ?? LOCAL_ORIGIN}${basePath}api/auth/callback/google` };
+});
+
+const readGoogle = Effect.fnUntraced(function* (baseURL: string | undefined) {
   const clientId = yield* required("AUTH_GOOGLE_CLIENT_ID", "Google sign-in is on and needs it");
   const clientSecret = yield* required(
     "AUTH_GOOGLE_CLIENT_SECRET",
@@ -87,6 +100,7 @@ const readGoogle = Effect.gen(function* () {
     clientSecret: Redacted.make(clientSecret),
     allowedDomains,
     allowedEmails,
+    ...(yield* readRedirect(baseURL)),
   } satisfies GoogleSettings;
 });
 
@@ -115,7 +129,7 @@ export const authConfig = Effect.gen(function* () {
       "nobody could sign in; turn on this or AUTH_PASSWORD_ENABLED",
     );
   }
-  const google = googleEnabled ? yield* Effect.asSome(readGoogle) : Option.none();
+  const google = googleEnabled ? yield* Effect.asSome(readGoogle(baseURL)) : Option.none();
   const adminEmails = yield* list("AUTH_ADMIN_EMAILS");
   return {
     baseURL,

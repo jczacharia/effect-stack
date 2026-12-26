@@ -6,8 +6,8 @@ const host = "127.0.0.1";
 
 /**
  * Builds the UI into its own folder and serves it with `vite preview`. The
- * preview is static: specs answer `/api/*` with the real routes from
- * `packages/domain/src/api.ts` (see src/api.ts), so no Worker, Alchemy, or Cloudflare runs.
+ * preview is static: specs answer `/api` with the real model and routes from
+ * `packages/domain`, in memory (see src/server.ts), so no Worker, Alchemy, or Cloudflare runs.
  * `--bypass-lock` lets the two previews run side by side: Vite 8.4 refuses a
  * second build or preview of the same project while one is running.
  */

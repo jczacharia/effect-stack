@@ -8,8 +8,9 @@ import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as RpcServer from "effect/rpc/RpcServer";
+import { ReportsApi } from "./ReportsApi.api.ts";
 import { AppRpcs, MAX_RPC_REQUEST_BYTES, RPC_PATH } from "./rpc.ts";
-import { AppInfo, greet } from "./service.ts";
+import { AppInfo } from "./service.ts";
 
 export const apiHeaders = { "cache-control": "no-store", "x-content-type-options": "nosniff" };
 
@@ -54,31 +55,41 @@ export const RequestBounds = HttpRouter.middleware((httpEffect) =>
   }),
 );
 
-const RpcHandlers = AppRpcs.toLayer({ Greet: ({ name }) => greet(name) });
-
-// NOTE: The RPC server is built per request so no fibers, queues, or I/O
-// outlive the Worker request that started them, and handlers see that
-// request's services.
-const rpcRoute = HttpRouter.add(
+/**
+ * The calls in `AppRpcs`. Whoever serves this provides the handlers and the `Session`.
+ *
+ * The RPC server is built per request, so no fibers, queues or I/O outlive the Worker request that
+ * started them.
+ */
+export const rpcRoute = HttpRouter.add(
   "POST",
   RPC_PATH,
   AppRpcs.pipe(
     RpcServer.toHttpEffect,
     Effect.flatten,
     Effect.scoped,
-    Effect.provide(Layer.mergeAll(RpcHandlers, RpcSerialization.layerJson)),
+    Effect.provide(RpcSerialization.layerJson),
   ),
 ).pipe(Layer.provide(RequestBounds.layer));
 
-export const apiRoutes = Layer.mergeAll(
-  HttpRouter.add(
-    "GET",
-    "/api/health",
-    Effect.gen(function* () {
-      const info = yield* AppInfo;
-      return json(yield* info.read);
-    }),
+/** The Reports Api: calls are POSTs, and each open page is a WebSocket, which starts as a GET. */
+export const reportsRoutes = ReportsApi.pipe(
+  Effect.map((api) =>
+    Layer.merge(
+      HttpRouter.add("GET", "/api", api.fetch),
+      HttpRouter.add("POST", "/api", api.fetch).pipe(Layer.provide(RequestBounds.layer)),
+    ),
   ),
-  rpcRoute,
-  HttpRouter.add("*", "*", json({ error: "Not found" }, 404)),
+  Layer.unwrap,
 );
+
+export const healthRoute = HttpRouter.add(
+  "GET",
+  "/api/health",
+  Effect.gen(function* () {
+    const info = yield* AppInfo;
+    return json(yield* info.read);
+  }),
+);
+
+export const notFoundRoute = HttpRouter.add("*", "*", json({ error: "Not found" }, 404));

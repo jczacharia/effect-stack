@@ -5,6 +5,7 @@ import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
+import type { AuthSettings } from "./Auth.ts";
 import { authConfig } from "./AuthConfig.ts";
 
 const SECRET = "google-client-secret";
@@ -49,6 +50,18 @@ describe("sign-in settings", () => {
     Effect.gen(function* () {
       const settings = yield* read({ ...deployed, AUTH_BASE_URL: "https://App.Example.com/" });
       assert.strictEqual(settings.baseURL, "https://app.example.com");
+    }),
+  );
+
+  it.effect("under a base path, Google sends people back to it", () =>
+    Effect.gen(function* () {
+      const redirectURI = ({ google }: AuthSettings) =>
+        Option.flatMapNullishOr(google, (settings) => settings.redirectURI);
+      const atRoot = yield* read(deployed);
+      assert.deepStrictEqual(redirectURI(atRoot), Option.none());
+      const under = yield* read({ ...deployed, BASE_PATH: "/app/" });
+      const address = "https://app.example.com/app/api/auth/callback/google";
+      assert.deepStrictEqual(redirectURI(under), Option.some(address));
     }),
   );
 

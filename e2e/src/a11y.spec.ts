@@ -1,8 +1,9 @@
 import { writeFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, type TestInfo, expect, test } from "@playwright/test";
-import { TEST_APP_NAME, dropApiRequests, gatedAppInfo, serveApi } from "./api.ts";
-import { applySiteHeaders, heading, submitGreeting } from "./page.ts";
+import { serveApp } from "./app.ts";
+import { applySiteHeaders, requestReport } from "./page.ts";
+import { makeWorld } from "./server.ts";
 
 /**
  * Runs axe on the whole page, saves the report and a full-page screenshot
@@ -47,49 +48,55 @@ const checkState = async (page: Page, testInfo: TestInfo, state: string) => {
     .toBe(true);
 };
 
-const status = (page: Page) =>
-  page.getByRole("region", { name: "RPC example" }).locator("[aria-live=polite]");
+for (const width of [320, 768, 1280]) {
+  test(`every page passes axe at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await applySiteHeaders(page);
+    const { world } = await serveApp(page);
 
-for (const colorScheme of ["light", "dark"] as const) {
-  for (const width of [320, 390, 1440]) {
-    test(`every greeting state passes axe at ${width}px in ${colorScheme} mode`, async ({
-      page,
-    }, testInfo) => {
-      await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      await applySiteHeaders(page);
-      const info = gatedAppInfo();
-      try {
-        await serveApi(page, { info: info.layer });
-        await page.goto("./");
-        await expect(heading(page)).toBeVisible();
-        await page.evaluate(() => document.fonts.ready);
-        await checkState(page, testInfo, "idle");
+    world.signedIn = null;
+    await page.goto("./login?error=account_not_allowed");
+    await expect(page.getByLabel("Email")).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await checkState(page, testInfo, "login");
 
-        await page.getByRole("button", { name: "Increment" }).click();
-        await submitGreeting(page, "");
-        await expect(status(page)).toHaveText("Enter a name of 1 to 40 characters.");
-        await checkState(page, testInfo, "invalid-name");
+    world.signedIn = makeWorld().signedIn;
+    await page.goto("./");
+    await expect(page.getByText("No reports yet")).toBeVisible();
+    await checkState(page, testInfo, "no-reports");
+    await page.getByLabel("Days of history").fill("0");
+    await page.getByRole("button", { name: "Request report" }).click();
+    await expect(page.getByLabel("Days of history")).toHaveAttribute("aria-invalid", "true");
+    await checkState(page, testInfo, "invalid-days");
 
-        await submitGreeting(page, "Ada");
-        await expect(status(page)).toHaveText("Greeting Ada…");
-        await checkState(page, testInfo, "loading");
+    await requestReport(page, "30");
+    await checkState(page, testInfo, "report-in-progress");
+    await page.getByRole("button", { name: "Simulate failed" }).click();
+    await expect(page.getByText("The report failed")).toBeVisible();
+    await checkState(page, testInfo, "report-failed");
+    await page.goto("./");
+    await requestReport(page, "90");
+    await page.goto("./");
+    await expect(page.getByRole("link", { name: /days/ })).toHaveCount(2);
+    await checkState(page, testInfo, "reports");
+    await page.goto("./reports/nothing");
+    await expect(page.getByRole("heading", { name: "Report not found" })).toBeVisible();
+    await checkState(page, testInfo, "report-not-found");
 
-        info.release();
-        await expect(status(page)).toHaveText(`Hello, Ada! (from ${TEST_APP_NAME})`);
-        await checkState(page, testInfo, "succeeded");
+    await page.goto("./settings");
+    await page.getByLabel("Name").fill("my script");
+    await page.getByRole("button", { name: "Create key" }).click();
+    await expect(page.getByText("secret-of-key-1")).toBeVisible();
+    await checkState(page, testInfo, "settings-new-key");
+    await page.getByRole("button", { name: "Delete my script" }).click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await checkState(page, testInfo, "settings-confirm");
 
-        await submitGreeting(page, "admin");
-        await expect(status(page)).toHaveText("“admin” is reserved. Try another name.");
-        await checkState(page, testInfo, "reserved-name");
-
-        await dropApiRequests(page);
-        await submitGreeting(page, "Ada");
-        await expect(status(page)).toHaveText("The API didn't answer. Try again.");
-        await checkState(page, testInfo, "unavailable");
-      } finally {
-        info.release();
-      }
-    });
-  }
+    await page.goto("./people");
+    await page.getByRole("button", { name: "Remove access for Bob" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove access" }).click();
+    await expect(page.getByText("No access", { exact: true })).toBeVisible();
+    await checkState(page, testInfo, "people");
+  });
 }

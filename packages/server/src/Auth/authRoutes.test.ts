@@ -28,9 +28,11 @@ const served = HttpRouter.serve(authRoutes, {
 }).pipe(
   Layer.provide(
     Layer.succeed(Auth, {
+      methods: { passwordEnabled: true, googleEnabled: false },
       fetch: LocalUserFailed.make({ cause: "no table" }),
       session: () => SessionUnavailable.make(),
       agent: () => SessionUnavailable.make(),
+      listPeople: PeopleUnavailable.make(),
       removeAccess: () => PeopleUnavailable.make(),
     }),
   ),

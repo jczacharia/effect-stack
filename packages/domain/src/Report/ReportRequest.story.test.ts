@@ -94,7 +94,7 @@ it.effect("a report fails when the vendor refuses to start it", () =>
     Story.when(RequestReport.make({ reportId: report.id, days: 90 })),
     Story.call(ReportVendor.start, { reportId: report.id }),
     Story.fail(ReportVendor.start, VendorRefused.make({ reason: "too many days" })),
-    Story.then(report, requested, ReportFailed.make({ reason: "too many days" })),
+    Story.then(report, requested, ReportFailed.make({ ownerId: ada, reason: "too many days" })),
     Story.state(report, { _tag: "Failed", reason: "too many days", ownerId: ada }),
   ),
 );
@@ -104,7 +104,7 @@ it.effect("the system records that a report is ready", () =>
     Story.given(report, requested),
     Story.provide(CurrentActor, asSystem),
     Story.when(RecordReportResult.make({ reportId: report.id, result: ready })),
-    Story.then(report, ReportReady.make({})),
+    Story.then(report, ReportReady.make({ ownerId: ada })),
     Story.state(report, { _tag: "Ready", ownerId: ada }),
   ),
 );
@@ -122,7 +122,7 @@ it.effect("the owner can't record a result", () =>
 // Vendors send the same webhook more than once.
 it.effect("the first result stands, and later ones change nothing", () =>
   story(
-    Story.given(report, requested, ReportReady.make({})),
+    Story.given(report, requested, ReportReady.make({ ownerId: ada })),
     Story.provide(CurrentActor, asSystem),
     Story.when(RecordReportResult.make({ reportId: report.id, result: ready })),
     Story.when(RecordReportResult.make({ reportId: report.id, result: failed })),

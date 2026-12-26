@@ -7,9 +7,11 @@
     "test:e2e:install": "playwright install chromium webkit"
   },
   "devDependencies": {
+    "@alchemy.run/domain": "catalog:",
     "@app/domain": "workspace:*",
     "@app/web": "workspace:*",
     "@axe-core/playwright": "catalog:",
+    "@effect/platform-node": "catalog:",
     "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "effect": "catalog:"

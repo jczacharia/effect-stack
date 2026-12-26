@@ -4,10 +4,15 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { App } from "@/App";
 import { AuthApi } from "@/Auth/AuthApi";
-import { LoginPage } from "@/Auth/LoginPage";
-import { Button, buttonClass } from "@/components/ui/button";
+import { ReloadPage } from "@/browser";
+import { Header, Loading, pageClass, PageTitle } from "@/components/Layout";
+import { LoadProblem } from "@/components/Problem";
+import { LoginPage } from "@/pages/LoginPage";
+import { PeoplePage } from "@/pages/PeoplePage";
+import { ReportPage } from "@/pages/ReportPage";
+import { ReportsPage } from "@/pages/ReportsPage";
+import { SettingsPage } from "@/pages/SettingsPage";
 import { AppRoute } from "@/routes";
 
 // MODEL
@@ -28,7 +33,6 @@ export const RootMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: AppRoute },
   CheckedSession: { user: Schema.Option(SignedInUser) },
   FailedCheckSession: {},
-  LoggedIn: { user: SignedInUser },
   ClickedLogOut: {},
   LoggedOut: {},
   FailedLogOut: {},
@@ -80,41 +84,31 @@ export const rootProps = AppRoute.pipe(
 
 const goHome = Router.replace(AppRoute, AppRoute.Home()).pipe(Command.asNoop);
 
-const accountBar = RootDef.fragment((h, session: typeof Session.Type) =>
-  h.header
-    .class("mx-auto flex h-16 max-w-2xl items-center justify-end gap-3 px-6 text-sm")
-    .children(
-      ...Session.match(session, {
-        Checking: () => [],
-        SignedOut: () => [
-          h.a
-            .attr("href", AppRoute.Login.href())
-            .class(buttonClass({ variant: "outline" }))
-            .children("Log in"),
-        ],
-        SignedIn: ({ user }) => [
-          h.span.class("text-muted-foreground").children(user.name),
-          Button(h, { onPress: RootMessage.ClickedLogOut(), variant: "outline" }).children(
-            "Log out",
-          ),
-        ],
-        Unknown: () => [
-          h.span
-            .class("text-destructive")
-            .attr("role", "alert")
-            .children("Couldn't check if you're logged in."),
-        ],
-      }),
-    ),
+const page = RootDef.fragment(
+  (h, { route, user }: { readonly route: AppRoute; readonly user: SignedInUser }) => {
+    // Shown when a page breaks in a way nobody planned for. The console says how.
+    const fallback = () => LoadProblem(h, { props: { problem: "Unavailable" } });
+    return AppRoute.match(route, {
+      Home: () => ReportsPage(h, { props: { user }, fallback }),
+      // Keyed, so another report starts its page afresh.
+      Report: ({ params }) =>
+        ReportPage(h, { key: params.reportId, props: { reportId: params.reportId }, fallback }),
+      Settings: () => SettingsPage(h, { fallback }),
+      People: () => PeoplePage(h, { props: { user }, fallback }),
+      Login: () => Loading(h), // on the way to the home page
+      NotFound: () => PageTitle(h, "Page not found"),
+    });
+  },
 );
 
 export const RootNoDeps = RootDef.make({
   init: ($) =>
     $.set({ route: $.props.route, session: Session.Checking() }).run(CheckSession.make()),
   update: {
+    // Someone who asks for the login page may know that their session ended, so look again.
     ChangedRoute: ($, { route }) =>
       AppRoute.guards.Login(route) && Session.guards.SignedIn($.model.session)
-        ? $.evolve({ route: AppRoute.Home() }).run(goHome)
+        ? $.set({ route, session: Session.Checking() }).run(CheckSession.make())
         : $.evolve({ route }),
     CheckedSession: ($, { user }) =>
       Option.match(user, {
@@ -125,30 +119,41 @@ export const RootNoDeps = RootDef.make({
             : $.evolve({ session: Session.SignedIn({ user }) }),
       }),
     FailedCheckSession: ($) => $.evolve({ session: Session.Unknown() }),
-    LoggedIn: ($, { user }) =>
-      $.set({ route: AppRoute.Home(), session: Session.SignedIn({ user }) }).run(goHome),
     ClickedLogOut: ($) => $.run(LogOut.make()),
-    LoggedOut: ($) => $.evolve({ session: Session.SignedOut() }).run(goHome),
+    // Nothing the last person saw may stay in the page.
+    LoggedOut: ($) => $.run(ReloadPage.make()),
     // Ask again: they may still be signed in, and must not be told otherwise.
     FailedLogOut: ($) => $.evolve({ session: Session.Checking() }).run(CheckSession.make()),
   },
   subscriptions: ({ model }) => [
     Router.subscription(AppRoute, model.route, (route) => RootMessage.ChangedRoute({ route })),
   ],
-  view: (h, model) =>
-    h.div.children(
-      accountBar(h, model.session),
-      AppRoute.match(model.route, {
-        Home: () => App(h, {}),
-        Login: () =>
-          LoginPage(h, { onEmit: { LoggedIn: ({ user }) => RootMessage.LoggedIn({ user }) } }),
-        NotFound: () =>
-          h.main
-            .class("mx-auto max-w-2xl px-6 py-24")
-            .children(h.h1.class("text-2xl font-semibold").children("Page not found")),
-      }),
-    ),
+  view: (h, { route, session }) =>
+    Session.match(session, {
+      Checking: () => h.main.class(pageClass).children(Loading(h)),
+      // In place of any page, so logging in brings people to the one they asked for.
+      SignedOut: () =>
+        LoginPage(h, {
+          props: {
+            error: AppRoute.guards.Login(route)
+              ? Option.fromNullishOr(route.search.error)
+              : Option.none(),
+          },
+          onEmit: {
+            LoggedIn: ({ user }) => RootMessage.CheckedSession({ user: Option.some(user) }),
+          },
+        }),
+      SignedIn: ({ user }) =>
+        h.div.children(
+          Header(h, { route, user, onLogOut: RootMessage.ClickedLogOut() }),
+          h.main.class(pageClass).children(page(h, { route, user })),
+        ),
+      Unknown: () =>
+        h.main.class(pageClass).children(LoadProblem(h, { props: { problem: "Unavailable" } })),
+    }),
 });
 
-/** The whole page. The entry module provides `AppClient`, `AuthApi` and the Router. */
-export const Root = RootNoDeps.pipe(Component.provide([CheckSession.layer, LogOut.layer]));
+/** The whole page. The entry module provides what talks to the server, and the Router. */
+export const Root = RootNoDeps.pipe(
+  Component.provide([CheckSession.layer, LogOut.layer, ReloadPage.layer]),
+);

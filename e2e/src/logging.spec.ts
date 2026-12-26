@@ -1,21 +1,15 @@
-import { AppInfo } from "@app/domain/service";
 import { expect, test } from "@playwright/test";
-import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
-import { serveApi } from "./api.ts";
-import { applySiteHeaders, collectErrors, submitGreeting } from "./page.ts";
+import { serveApp } from "./app.ts";
+import { applySiteHeaders, collectErrors } from "./page.ts";
 
-test.beforeEach(async ({ page }) => {
+test("an unexpected failure is explained to people, and reaches the console as an error", async ({
+  page,
+}) => {
   await applySiteHeaders(page);
-});
-
-test("an unexpected failure reaches the browser console as an error", async ({ page }) => {
-  await serveApi(page, {
-    info: Layer.succeed(AppInfo, { read: Effect.die("probe crash") }),
-  });
+  const { world } = await serveApp(page);
+  world.crash = true;
   const errors = collectErrors(page);
-  await page.goto("./");
-  await submitGreeting(page, "Ada");
-  await expect(page.getByText("The API didn't answer. Try again.")).toBeVisible();
-  expect(errors).toEqual([expect.stringContaining("Greeting failed unexpectedly")]);
+  await page.goto("./people");
+  await expect(page.getByText("The server didn't answer. Try again.")).toBeVisible();
+  expect(errors).toEqual([expect.stringContaining("probe crash")]);
 });

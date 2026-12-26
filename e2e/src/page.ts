@@ -27,7 +27,7 @@ const siteHeaders = (() => {
   return headers;
 })();
 
-/** Serves documents with the headers from `packages/web/public/_headers`. Register before `serveApi`. */
+/** Serves documents with the headers from `packages/web/public/_headers`. Register before `serveApp`. */
 export const applySiteHeaders = async (page: Page) => {
   expect(siteHeaders["content-security-policy"]).toBeDefined();
   await page.route("**/*", async (route) => {
@@ -49,8 +49,7 @@ export const collectErrors = (page: Page) => {
   return errors;
 };
 
-export const heading = (page: Page) =>
-  page.getByRole("heading", { level: 1, name: "Your next project starts here." });
+export const heading = (page: Page) => page.getByRole("heading", { level: 1, name: "Reports" });
 
 /**
  * Opens the app at the configured base URL and checks it booted without page
@@ -67,23 +66,15 @@ export const assertLoadedCleanly = async (page: Page) => {
     siteHeaders["content-security-policy"],
   );
   await expect(heading(page)).toBeVisible();
-  await expect(page.getByText("Count: 0")).toBeVisible();
   expect(errors).toEqual([]);
 };
 
-export const greetingForm = (page: Page) => {
-  const form = page.getByRole("form", { name: "Greeting" });
-  return {
-    name: form.getByLabel("Your name"),
-    greet: form.getByRole("button", { name: "Greet" }),
-  };
-};
-
-/** Fills the name and submits through the Greet button. */
-export const submitGreeting = async (page: Page, name: string) => {
-  const form = greetingForm(page);
-  await form.name.fill(name);
-  await form.greet.click();
+/** Requests a report through the form, and waits until its page is open. */
+export const requestReport = async (page: Page, days: string) => {
+  await page.getByLabel("Days of history").fill(days);
+  await page.getByRole("button", { name: "Request report" }).click();
+  await expect(page).toHaveURL(/\/reports\/[0-9a-f-]{36}$/);
+  await expect(page.getByText("In progress")).toBeVisible();
 };
 
 /** WebKit on macOS only moves focus to buttons with Option+Tab. */

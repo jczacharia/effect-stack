@@ -1,21 +1,23 @@
 import { BetterAuth } from "@alchemy.run/better-auth";
 import type { Actor } from "@app/domain/Identity/Actor";
-import type { NoSuchPerson, PeopleUnavailable } from "@app/domain/Identity/People.rpc";
+import type { NoSuchPerson, PeopleUnavailable, Person } from "@app/domain/Identity/People.rpc";
 import type { SessionUnavailable } from "@app/domain/Identity/Session.middleware";
 import type { UserId } from "@app/domain/Identity/User.id";
+import type { AppSettings } from "@app/domain/model";
 import { RuntimeContext } from "alchemy";
 import type { HttpEffect } from "alchemy/Http";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as HttpServerRequest from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
-import type * as Option from "effect/Option";
+import * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import type * as Redacted from "effect/Redacted";
 import { apiKeys } from "./apiKeys.ts";
 import { authLogger } from "./authLogger.ts";
 import { banOnly } from "./banOnly.ts";
 import { googleProvider, onlyAllowedGoogleAccounts } from "./googleSignIn.ts";
+import { listPeople } from "./listPeople.ts";
 import { ensureLocalUser, type LocalUserFailed } from "./LocalUser.ts";
 import { readKey } from "./readKey.ts";
 import { readSession, type SessionAnswer } from "./readSession.ts";
@@ -25,6 +27,8 @@ import { removeAccess } from "./removeAccess.ts";
 export interface GoogleSettings {
   readonly clientId: string;
   readonly clientSecret: Redacted.Redacted;
+  /** Where Google sends people back to. Left out, it is Better Auth's own path at `baseURL`. */
+  readonly redirectURI?: string;
   /** Google Workspace domains, in lower case. */
   readonly allowedDomains: ReadonlyArray<string>;
   /** Exact addresses, in lower case, for accounts outside those domains. */
@@ -64,6 +68,13 @@ export class Auth extends Context.Service<
     readonly agent: (
       key: Redacted.Redacted,
     ) => Effect.Effect<Option.Option<Actor>, SessionUnavailable>;
+    /** How people can sign in. */
+    readonly methods: Pick<AppSettings, "passwordEnabled" | "googleEnabled">;
+    /** The newest people who have signed in. Ask `authorize` first. */
+    readonly listPeople: Effect.Effect<
+      { readonly people: ReadonlyArray<Person>; readonly more: boolean },
+      PeopleUnavailable
+    >;
     /** Ends someone's access for good. Ask `authorize` first. */
     readonly removeAccess: (
       userId: UserId,
@@ -99,6 +110,13 @@ export class Auth extends Context.Service<
         const service = {
           session,
           agent,
+          methods: {
+            passwordEnabled: settings.passwordEnabled,
+            googleEnabled: Option.isSome(settings.google),
+          },
+          listPeople: listPeople(auth.auth, settings.adminEmails).pipe(
+            Effect.provide(RuntimeContext.phantom),
+          ),
           removeAccess: (userId: UserId) =>
             removeAccess(auth.auth, userId).pipe(Effect.provide(RuntimeContext.phantom)),
         };

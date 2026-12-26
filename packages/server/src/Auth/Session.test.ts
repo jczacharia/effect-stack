@@ -51,11 +51,13 @@ const strangerRequests = Effect.fnUntraced(function* (reportId: ReportRequestId)
 const reportId = ReportRequestId.make("report-1");
 
 describe("who am I", () => {
-  it.effect("answers with a name and a role, and nothing else", () =>
+  it.effect("answers with an id, a name and a role, and nothing else", () =>
     Effect.gen(function* () {
       const { cookie } = yield* logIn;
       const { response, body } = yield* whoAmI(cookie);
-      assert.deepStrictEqual(body, { name: LOCAL_USER.name, role: "member" });
+      assert.hasAllKeys(body, ["id", "name", "role"]);
+      assert.propertyVal(body, "name", LOCAL_USER.name);
+      assert.propertyVal(body, "role", "member");
       assert.strictEqual(response.headers["cache-control"], "no-store");
     }).pipe(Effect.provide(served())),
   );

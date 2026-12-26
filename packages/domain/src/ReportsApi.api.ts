@@ -6,7 +6,7 @@ export class ReportsApi extends Domain.Api("ReportsApi", {
   model: Reports,
   // Name every list, even an empty one: a list that is left out serves everything of its kind.
   commands: ["RequestReport"],
-  views: ["ReportStatus"],
+  views: ["ReportStatus", "ReportList"],
   streams: [],
   queries: [],
 }) {}

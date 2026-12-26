@@ -11,7 +11,7 @@ import {
   change,
   createKey,
   logIn,
-  peopleWith,
+  rpcsWith,
   reportsWith,
   served,
   type Tables,
@@ -64,7 +64,7 @@ describe("removing someone's access", () => {
     return Effect.gen(function* () {
       const { member, admin } = yield* twoPeople(tables);
       assert.strictEqual(yield* signIn, 200);
-      const people = yield* peopleWith({ cookie: admin.cookie });
+      const people = yield* rpcsWith({ cookie: admin.cookie });
       yield* people.RemoveAccess({ userId: member.id });
       const byCookie = yield* reportsAnswer({ cookie: member.cookie });
       assert.strictEqual(byCookie, "Unauthorized");
@@ -82,7 +82,7 @@ describe("removing someone's access", () => {
     return Effect.gen(function* () {
       const { member, admin } = yield* twoPeople(tables);
       yield* createKey(admin.cookie);
-      const people = yield* peopleWith({ cookie: admin.cookie });
+      const people = yield* rpcsWith({ cookie: admin.cookie });
       yield* people.RemoveAccess({ userId: member.id });
       assert.lengthOf(tables["apikey"] ?? [], 1);
       const unknown = yield* Effect.flip(people.RemoveAccess({ userId: UserId.make("nobody") }));
@@ -94,7 +94,7 @@ describe("removing someone's access", () => {
     const tables: Tables = {};
     return Effect.gen(function* () {
       const { member, admin } = yield* twoPeople(tables);
-      const people = yield* peopleWith({ cookie: admin.cookie });
+      const people = yield* rpcsWith({ cookie: admin.cookie });
       const keys = tables["apikey"] ?? [];
       // Reading the table fails, as when the database goes down partway.
       tables["apikey"] = Object.assign([], { filter: null });
@@ -121,7 +121,7 @@ describe("removing someone's access", () => {
         [{ cookie: admin.cookie }, admin.id, "Forbidden"],
       ] as const;
       for (const [headers, userId, answer] of attempts) {
-        const people = yield* peopleWith(headers);
+        const people = yield* rpcsWith(headers);
         const refused = yield* Effect.flip(people.RemoveAccess({ userId }));
         assert.strictEqual(refused._tag, answer);
       }

@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 
 /**
  * Stands in for a real vendor: it accepts every report and never makes one, so each stays pending
- * until its webhook comes. Replace it with a layer that calls your vendor's API.
+ * until its webhook comes. `Webhooks/SimulatedWebhooks.ts` sends one. Replace it with a layer that calls your vendor's API.
  */
 export const SimulatedVendor = ReportVendor.toLayer(
   Effect.succeed({

@@ -6,6 +6,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@alchemy.run/domain": "catalog:",
     "@app/domain": "workspace:*",
     "@fontsource-variable/inter": "catalog:",
     "@fontsource/ibm-plex-mono": "catalog:",

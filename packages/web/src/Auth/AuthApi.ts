@@ -1,4 +1,4 @@
-import { SignedInUser } from "@app/domain/model";
+import { AppSettings, SignedInUser } from "@app/domain/model";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
@@ -15,6 +15,12 @@ export class WrongCredentials extends Schema.TaggedError<
   { readonly brand: unique symbol }
 >()("WrongCredentials", {}) {}
 
+/** Nobody is signed in any more. */
+export class LoggedOut extends Schema.TaggedError<LoggedOut, { readonly brand: unique symbol }>()(
+  "LoggedOut",
+  {},
+) {}
+
 /** The server didn't answer, or not in a way we understand. */
 export class AuthUnavailable extends Schema.TaggedError<
   AuthUnavailable,
@@ -27,6 +33,7 @@ export interface Credentials {
 }
 
 const Me = Schema.NullOr(SignedInUser);
+const GoogleAddress = Schema.Struct({ url: Schema.String });
 
 /**
  * Signing in and out. The session is a cookie that scripts can't read, so the page never holds it:
@@ -35,10 +42,13 @@ const Me = Schema.NullOr(SignedInUser);
 export class AuthApi extends Context.Service<
   AuthApi,
   {
+    readonly settings: Effect.Effect<AppSettings, AuthUnavailable>;
     readonly currentUser: Effect.Effect<Option.Option<SignedInUser>, AuthUnavailable>;
     readonly logIn: (
       credentials: Credentials,
     ) => Effect.Effect<SignedInUser, WrongCredentials | AuthUnavailable>;
+    /** Leaves for Google. Google sends the person back to the page they are on now. */
+    readonly logInWithGoogle: Effect.Effect<void, AuthUnavailable>;
     readonly logOut: Effect.Effect<void, AuthUnavailable>;
   }
 >()("app/AuthApi") {
@@ -54,6 +64,15 @@ export class AuthApi extends Context.Service<
           );
 
         const unavailable = () => AuthUnavailable.make();
+
+        const settings = client
+          .get(`${url}/settings`)
+          .pipe(
+            Effect.flatMap(HttpClientResponse.filterStatusOk),
+            Effect.flatMap(HttpClientResponse.schemaBodyJson(AppSettings)),
+            Effect.timeout("10 seconds"),
+            Effect.mapError(unavailable),
+          );
 
         const currentUser = client.get(`${url}/me`).pipe(
           Effect.flatMap(HttpClientResponse.filterStatusOk),
@@ -75,6 +94,19 @@ export class AuthApi extends Context.Service<
           );
         });
 
+        const logInWithGoogle = Effect.gen(function* () {
+          const here = `${location.pathname}${location.search}`;
+          const loginPage = `${import.meta.env.BASE_URL}login`;
+          const answer = yield* post("auth/sign-in/social", {
+            provider: "google",
+            callbackURL: location.pathname === loginPage ? import.meta.env.BASE_URL : here,
+            errorCallbackURL: loginPage,
+          });
+          const ok = yield* HttpClientResponse.filterStatusOk(answer);
+          const { url: google } = yield* HttpClientResponse.schemaBodyJson(GoogleAddress)(ok);
+          location.assign(google);
+        }).pipe(Effect.timeout("10 seconds"), Effect.mapError(unavailable));
+
         const logOut = post("auth/sign-out", {}).pipe(
           Effect.flatMap(HttpClientResponse.filterStatusOk),
           Effect.timeout("10 seconds"),
@@ -82,7 +114,7 @@ export class AuthApi extends Context.Service<
           Effect.asVoid,
         );
 
-        return { currentUser, logIn, logOut };
+        return { settings, currentUser, logIn, logInWithGoogle, logOut };
       }),
     ).pipe(Layer.provide(FetchHttpClient.layer));
 

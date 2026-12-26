@@ -15,9 +15,11 @@
     "e2e": {
       "name": "@app/e2e",
       "devDependencies": {
+        "@alchemy.run/domain": "catalog:",
         "@app/domain": "workspace:*",
         "@app/web": "workspace:*",
         "@axe-core/playwright": "catalog:",
+        "@effect/platform-node": "catalog:",
         "@playwright/test": "catalog:",
         "@types/bun": "catalog:",
         "effect": "catalog:",
@@ -76,6 +78,7 @@
     "packages/web": {
       "name": "@app/web",
       "dependencies": {
+        "@alchemy.run/domain": "catalog:",
         "@app/domain": "workspace:*",
         "@fontsource-variable/inter": "catalog:",
         "@fontsource/ibm-plex-mono": "catalog:",

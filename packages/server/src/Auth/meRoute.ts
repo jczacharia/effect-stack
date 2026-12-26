@@ -22,7 +22,9 @@ export const meRoute = Auth.pipe(
         const { signedIn, cookies } = yield* auth.session(new Headers(Object.entries(headers)), {
           renew: true,
         });
-        const me = Option.map(signedIn, ({ name, role }) => SignedInUser.make({ name, role }));
+        const me = Option.map(signedIn, ({ userId, name, role }) =>
+          SignedInUser.make({ id: userId, name, role }),
+        );
         return HttpServerResponse.jsonUnsafe(Option.getOrNull(me), {
           headers: apiHeaders,
           cookies,

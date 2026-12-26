@@ -84,9 +84,9 @@ export const App = Cloudflare.Website.EffectUI("App", {
   },
   env: { API: Api, BASE_PATH: basePath },
   // Static assets are matched against the full path, so API calls are
-  // `<base>api` and `<base>api/*` (`/api` unless deployed under a project path). Any other
+  // `<base>api` and `<base>api/*` (`/api` unless deployed under a project path). So are webhooks. Any other
   // unmatched path serves `index.html`, so client-side routes load the UI.
-  assets: { runWorkerFirst: [`${basePath}api`, `${basePath}api/*`] },
+  assets: { runWorkerFirst: [`${basePath}api`, `${basePath}api/*`, `${basePath}webhooks/*`] },
   ...Option.match(prodRoute, {
     onNone: () => ({}),
     onSome: ({ domain, routes }) => ({ domain, routes }),

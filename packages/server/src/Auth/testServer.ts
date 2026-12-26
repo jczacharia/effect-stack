@@ -1,9 +1,10 @@
+import { generateKeyPairSync } from "node:crypto";
 import { Memory } from "@alchemy.run/better-auth";
 import * as Domain from "@alchemy.run/domain";
-import { PEOPLE_PATH, PeopleRpcs } from "@app/domain/Identity/People.rpc";
 import { ReportVendor } from "@app/domain/Report/ReportVendor.external";
 import { Reports, ReportsHandlers } from "@app/domain/Reports.model";
 import { ReportsApi } from "@app/domain/ReportsApi.api";
+import { AppRpcs, RPC_PATH } from "@app/domain/rpc";
 import { AppInfo } from "@app/domain/service";
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { assert } from "@effect/vitest";
@@ -19,11 +20,14 @@ import * as HttpRouter from "effect/http/HttpRouter";
 import * as HttpServer from "effect/http/HttpServer";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Redacted from "effect/Redacted";
 import * as RpcClient from "effect/rpc/RpcClient";
 import * as RpcSerialization from "effect/rpc/RpcSerialization";
 import * as Schema from "effect/Schema";
 import * as Socket from "effect/socket/Socket";
 import { appRoutes } from "../appRoutes.ts";
+import { SimulatedVendorKeys, type VendorKeyPair } from "../Webhooks/SimulatedVendorKeys.ts";
+import { WebhooksLive } from "../Webhooks/WebhooksLive.ts";
 import { Auth, type AuthSettings } from "./Auth.ts";
 import { LOCAL_USER } from "./LocalUser.ts";
 import { SessionLive } from "./Session.ts";
@@ -47,6 +51,19 @@ const Model = Reports.layer(ReportsHandlers).pipe(
   Layer.provide(Layer.merge(VendorTest, Domain.InMemory)),
 );
 
+/** A key pair like the one Alchemy makes for the simulated vendor. */
+export const makeKeys = (): VendorKeyPair => {
+  const { privateKey, publicKey } = generateKeyPairSync("ec", {
+    namedCurve: "P-256",
+    privateKeyEncoding: { type: "pkcs8", format: "pem" },
+    publicKeyEncoding: { type: "spki", format: "pem" },
+  });
+  return {
+    privateKey: Effect.succeed(Redacted.make(privateKey)),
+    publicKey: Effect.succeed(publicKey),
+  };
+};
+
 /** The test server's own address. */
 const ownOrigin = Effect.gen(function* () {
   const { address } = yield* HttpServer.HttpServer;
@@ -67,8 +84,15 @@ export const serverAndPage = (baseURL?: string) =>
     );
   }).pipe(Layer.effect(HttpClient.HttpClient), Layer.provideMerge(NodeHttpServer.layerTest));
 
+/** The simulated vendor's keys in every test. */
+export const testKeys = makeKeys();
+
 /** The Api Worker's routes on a real HTTP server, all in memory. */
-export const served = (tables: Tables = {}, adminEmails: ReadonlyArray<string> = []) =>
+export const served = (
+  tables: Tables = {},
+  adminEmails: ReadonlyArray<string> = [],
+  keys: Option.Option<VendorKeyPair> = Option.some(testKeys),
+) =>
   HttpRouter.serve(appRoutes, {
     disableLogger: true,
     disableListenLog: true,
@@ -76,6 +100,7 @@ export const served = (tables: Tables = {}, adminEmails: ReadonlyArray<string> =
     Layer.provide(SessionLive),
     Layer.provide(AppInfo.layer("Test app")),
     Layer.provide(Auth.layer(settings(adminEmails)).pipe(Layer.provide(Memory(tables)))),
+    Layer.provide(WebhooksLive.pipe(Layer.provide(Layer.succeed(SimulatedVendorKeys, keys)))),
     Layer.provideMerge(Model),
     Layer.provideMerge(serverAndPage()),
     Layer.provideMerge(RuntimeContext.phantom),
@@ -133,12 +158,12 @@ const clientWith = (headers: Record<string, string>) =>
     Layer.provide(FetchHttpClient.layer),
   );
 
-/** The people calls, as a client that sends these headers makes them. */
-export const peopleWith = Effect.fnUntraced(function* (headers: Record<string, string>) {
+/** The calls in `AppRpcs`, as a client that sends these headers makes them. */
+export const rpcsWith = Effect.fnUntraced(function* (headers: Record<string, string>) {
   const origin = yield* ownOrigin;
-  return yield* RpcClient.make(PeopleRpcs).pipe(
+  return yield* RpcClient.make(AppRpcs).pipe(
     Effect.provide(
-      RpcClient.layerProtocolHttp({ url: `${origin}${PEOPLE_PATH}` }).pipe(
+      RpcClient.layerProtocolHttp({ url: `${origin}${RPC_PATH}` }).pipe(
         Layer.provide([clientWith(headers), RpcSerialization.layerJson]),
       ),
     ),

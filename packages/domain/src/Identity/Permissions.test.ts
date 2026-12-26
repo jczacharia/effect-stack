@@ -18,6 +18,8 @@ const actions = {
   RequestReport: Action.cases.RequestReport.make({}),
   RecordReportResult: Action.cases.RecordReportResult.make({}),
   ReadReport: Action.cases.ReadReport.make({ ownerId: ada }),
+  SimulateWebhook: Action.cases.SimulateWebhook.make({ ownerId: ada }),
+  ListPeople: Action.cases.ListPeople.make({}),
   RemoveAccess: Action.cases.RemoveAccess.make({ userId: ada }),
 } satisfies { readonly [Tag in Action["_tag"]]: Action }; // a new action must be added here
 
@@ -32,12 +34,12 @@ const no = false;
 
 // prettier-ignore
 const table: ReadonlyArray<Row> = [
-  ["the owner", User.make({ userId: ada, role: "member" }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes, RemoveAccess: no }],
-  ["another member", User.make({ userId: UserId.make("bob"), role: "member" }), { RequestReport: yes, RecordReportResult: no, ReadReport: no, RemoveAccess: no }],
-  ["an admin", User.make({ userId: root, role: "admin" }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes, RemoveAccess: yes }],
-  ["the owner's agent", Agent.make({ userId: ada, keyId }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes, RemoveAccess: no }],
-  ["an admin's agent", Agent.make({ userId: root, keyId }), { RequestReport: yes, RecordReportResult: no, ReadReport: no, RemoveAccess: no }],
-  ["the system", System.make({}), { RequestReport: no, RecordReportResult: yes, ReadReport: no, RemoveAccess: no }],
+  ["the owner", User.make({ userId: ada, role: "member" }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes, SimulateWebhook: yes, ListPeople: no, RemoveAccess: no }],
+  ["another member", User.make({ userId: UserId.make("bob"), role: "member" }), { RequestReport: yes, RecordReportResult: no, ReadReport: no, SimulateWebhook: no, ListPeople: no, RemoveAccess: no }],
+  ["an admin", User.make({ userId: root, role: "admin" }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes, SimulateWebhook: yes, ListPeople: yes, RemoveAccess: yes }],
+  ["the owner's agent", Agent.make({ userId: ada, keyId }), { RequestReport: yes, RecordReportResult: no, ReadReport: yes, SimulateWebhook: no, ListPeople: no, RemoveAccess: no }],
+  ["an admin's agent", Agent.make({ userId: root, keyId }), { RequestReport: yes, RecordReportResult: no, ReadReport: no, SimulateWebhook: no, ListPeople: no, RemoveAccess: no }],
+  ["the system", System.make({}), { RequestReport: no, RecordReportResult: yes, ReadReport: no, SimulateWebhook: no, ListPeople: no, RemoveAccess: no }],
 ];
 
 for (const [who, actor, allowed] of table) {
@@ -47,6 +49,8 @@ for (const [who, actor, allowed] of table) {
         RequestReport: isAllowed(actor, actions.RequestReport),
         RecordReportResult: isAllowed(actor, actions.RecordReportResult),
         ReadReport: isAllowed(actor, actions.ReadReport),
+        SimulateWebhook: isAllowed(actor, actions.SimulateWebhook),
+        ListPeople: isAllowed(actor, actions.ListPeople),
         RemoveAccess: isAllowed(actor, actions.RemoveAccess),
       },
       allowed,

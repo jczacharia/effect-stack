@@ -1,17 +1,24 @@
-import { apiRoutes } from "@app/domain/api";
+import { healthRoute, notFoundRoute, reportsRoutes, rpcRoute } from "@app/domain/api";
+import * as HttpRouter from "effect/http/HttpRouter";
 import * as Layer from "effect/Layer";
 import { authRoutes } from "./Auth/authRoutes.ts";
 import { meRoute } from "./Auth/meRoute.ts";
-import { peopleRoutes } from "./Auth/peopleRoutes.ts";
+import { SessionLive } from "./Auth/Session.ts";
 import { frontDoor } from "./FrontDoor.ts";
-import { reportsRoutes } from "./reportsRoutes.ts";
+import { RpcHandlers } from "./rpcHandlers.ts";
+import { settingsRoute } from "./settingsRoute.ts";
+import { webhookRoutes } from "./Webhooks/webhookRoutes.ts";
 
 /** Everything the Api Worker answers. Tests serve it too, so they check what ships. */
 export const appRoutes = Layer.mergeAll(
   frontDoor,
-  apiRoutes,
+  healthRoute,
+  notFoundRoute,
   authRoutes,
   meRoute,
-  peopleRoutes,
+  settingsRoute,
   reportsRoutes,
+  // Built once, when the Worker starts, and then given to every call.
+  rpcRoute.pipe(HttpRouter.provideRequest(Layer.merge(RpcHandlers, SessionLive))),
+  webhookRoutes,
 );

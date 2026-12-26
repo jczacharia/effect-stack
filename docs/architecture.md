@@ -40,7 +40,7 @@ Split a module when part of it has its own state, invariants, dependencies, or l
 
 A facade is fine when callers need one entry point. It should compose the pieces and join their results, and leave the business logic in the pieces.
 
-As the app grows, a domain gets `packages/domain/src/<domain>/` with its model, RPC contract, service, storage rules and tests. Its Cloudflare adapter goes in `packages/server/src/`, and shared HTTP routes in an `http` folder in `packages/domain/src/`. In the UI, each route gets a component in the `pages` folder of `packages/web/src/`, in folders that mirror the URL. Pages never import the root app: a parent passes them props and maps their events to its own Messages.
+As the app grows, a domain gets `packages/domain/src/<domain>/` with its model, RPC contract, service, storage rules and tests. Its Cloudflare adapter goes in `packages/server/src/`, and shared HTTP routes in an `http` folder in `packages/domain/src/`. In the UI, each route gets a component in `packages/web/src/pages/`. Pages never import the root app: a parent passes them props and maps their events to its own Messages.
 
 ```text
 Cloudflare host ──→ HTTP/application ──→ domain models + capability contracts

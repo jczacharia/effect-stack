@@ -15,10 +15,19 @@ const domainHosts = {
   message: "Host the model in packages/server. Everywhere else, import only the model itself.",
 };
 
-// The UI ships only the shared contract and models, not the rest of the domain. Tests may use it all.
+// The UI ships the contract: what it may call, the values in those calls, and the permissions. It
+// doesn't ship what runs them. Tests may use it all.
 const backend = {
-  group: ["@app/*/**", "!@app/domain/rpc", "!@app/domain/model"],
-  message: "The UI may import only @app/domain/rpc and @app/domain/model.",
+  group: [
+    "@app/*/**",
+    "!@app/domain/Identity/**",
+    "!@app/domain/Report/**",
+    "!@app/domain/ReportsApi.api",
+    "!@app/domain/rpc",
+    "!@app/domain/model",
+  ],
+  message:
+    "The UI may import only the contract from @app/domain: ReportsApi.api, rpc, model, Identity/ and Report/.",
 };
 
 const platform = {
@@ -241,7 +250,7 @@ export default defineConfig({
     },
     {
       files: ["packages/web/src/**/*.ts"],
-      excludeFiles: ["**/*.test.ts"],
+      excludeFiles: ["**/*.test.ts", "packages/web/src/testWorld.ts"],
       rules: {
         "no-restricted-imports": [
           "error",
@@ -256,12 +265,8 @@ export default defineConfig({
     // Starter tests that still use expect. Remove a file when you rewrite it, and don't add new ones.
     {
       files: [
-        "packages/domain/src/api.test.ts",
         "packages/infra/src/stack.test.ts",
-        "packages/web/src/api.test.ts",
-        "packages/web/src/App.story.test.ts",
         "packages/web/src/components/ui/trace.play.test.ts",
-        "packages/web/src/rpc.test.ts",
       ],
       rules: {
         "no-restricted-imports": [

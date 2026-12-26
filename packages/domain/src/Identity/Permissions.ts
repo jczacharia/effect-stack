@@ -11,6 +11,9 @@ export const Action = Schema.TaggedUnion({
   RecordReportResult: {},
   /** `null` when the report doesn't exist, so that looks the same as not being allowed. */
   ReadReport: { ownerId: Schema.NullOr(UserId) },
+  /** Plays the vendor, for demos. */
+  SimulateWebhook: { ownerId: Schema.NullOr(UserId) },
+  ListPeople: {},
   /** Ends the access of the person with this id. */
   RemoveAccess: { userId: UserId },
 });
@@ -40,6 +43,18 @@ export const isAllowed = (actor: Actor, action: Action): boolean =>
         Agent: ({ userId }) => userId === ownerId,
         System: () => false,
       }),
+    SimulateWebhook: ({ ownerId }) =>
+      Actor.match(actor, {
+        User: ({ userId, role }) => role === "admin" || userId === ownerId,
+        Agent: () => false,
+        System: () => false,
+      }),
+    ListPeople: () =>
+      Actor.match(actor, {
+        User: ({ role }) => role === "admin",
+        Agent: () => false,
+        System: () => false,
+      }),
     RemoveAccess: ({ userId: target }) =>
       Actor.match(actor, {
         // Not their own, so nobody locks themselves out by mistake.
@@ -54,6 +69,8 @@ const reasons: { readonly [Tag in Action["_tag"]]: string } = {
   RequestReport: "Only a person, or an agent acting for one, can request a report.",
   RecordReportResult: "Only the system can record a report's result.",
   ReadReport: "Only its owner or an admin can see this report.",
+  SimulateWebhook: "Only its owner or an admin can simulate a result for this report.",
+  ListPeople: "Only an admin can see who uses the app.",
   RemoveAccess: "Only an admin can remove someone's access, and not their own.",
 };
 

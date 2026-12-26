@@ -1,24 +1,14 @@
-import { type Page, expect, test } from "@playwright/test";
-import {
-  TEST_APP_NAME,
-  answerApiWith,
-  dropApiRequests,
-  gatedAppInfo,
-  rpcPath,
-  serveApi,
-} from "./api.ts";
+import { expect, test } from "@playwright/test";
+import { dropCalls, serveApp } from "./app.ts";
 import {
   applySiteHeaders,
   assertLoadedCleanly,
+  collectErrors,
   expectFocusVisible,
-  greetingForm,
   heading,
-  submitGreeting,
+  requestReport,
   tabKeys,
 } from "./page.ts";
-
-const greetingStatus = (page: Page) =>
-  page.getByRole("region", { name: "RPC example" }).locator("[aria-live=polite]");
 
 test.beforeEach(async ({ page }) => {
   await applySiteHeaders(page);
@@ -27,132 +17,103 @@ test.beforeEach(async ({ page }) => {
 test("boots under the shipped CSP without page errors, console errors, or failed requests", async ({
   page,
 }) => {
-  await serveApi(page);
+  await serveApp(page);
   await assertLoadedCleanly(page);
-  await expect(page).toHaveTitle("Project starter");
+  await expect(page).toHaveTitle("Reports");
 });
 
-test("Increment counts up and Reset returns to zero", async ({ page }) => {
+test("request a report, watch it become ready, and find it in the list", async ({ page }) => {
+  const errors = collectErrors(page);
+  await serveApp(page);
   await page.goto("./");
-  const counter = page.getByRole("region", { name: "Counter example" });
-  await counter.getByRole("button", { name: "Increment" }).click();
-  await counter.getByRole("button", { name: "Increment" }).click();
-  await counter.getByRole("button", { name: "Increment" }).click();
-  await expect(counter.getByText("Count: 3")).toBeVisible();
-  await counter.getByRole("button", { name: "Reset" }).click();
-  await expect(counter.getByText("Count: 0")).toBeVisible();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+
+  await requestReport(page, "30");
+  await page.getByRole("button", { name: "Simulate ready" }).click();
+  await expect(page.getByText("The report is ready.")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("The report is ready.")).toBeVisible();
+  await page.getByRole("link", { name: "All reports" }).click();
+  await expect(page.getByRole("link", { name: /30 days/ })).toContainText("Ready");
+  expect(errors).toEqual([]);
 });
 
-test("a valid name posts one Greet RPC and shows the greeting the API returns", async ({
-  page,
-}) => {
-  const requested = await serveApi(page);
+test("a call that fails is explained, and trying again makes one report", async ({ page }) => {
+  await serveApp(page);
   await page.goto("./");
-  await expect(greetingStatus(page)).toHaveText("No greeting yet.");
-  await submitGreeting(page, "  Ada  ");
-  await expect(greetingStatus(page)).toHaveText(`Hello, Ada! (from ${TEST_APP_NAME})`);
-  expect(requested).toEqual([rpcPath()]);
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  const restore = await dropCalls(page);
+  await page.getByRole("button", { name: "Request report" }).click();
+  await expect(page.getByText("The server didn't answer. Try again.")).toBeVisible();
+  await restore();
+  await requestReport(page, "90");
+  await page.getByRole("link", { name: "All reports" }).click();
+  await expect(page.getByRole("link", { name: /90 days/ })).toHaveCount(1);
 });
 
-test("a reserved name renders the API's typed ReservedName failure", async ({ page }) => {
-  await serveApi(page);
-  await page.goto("./");
-  await submitGreeting(page, "Admin");
-  await expect(greetingStatus(page)).toHaveText("“Admin” is reserved. Try another name.");
+test("create a key, see it once, and delete it", async ({ page }) => {
+  const { world } = await serveApp(page);
+  await page.goto("./settings");
+  await page.getByLabel("Name").fill("my script");
+  await page.getByRole("button", { name: "Create key" }).click();
+  await expect(page.getByText("secret-of-key-1")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByText("my script")).toBeVisible();
+  await expect(page.getByText("secret-of-key-1")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Delete my script" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  expect(world.keys).toHaveLength(1);
+  await page.getByRole("button", { name: "Delete my script" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByText("You have no API keys")).toBeVisible();
 });
 
-for (const [label, name] of [
-  ["an empty name", ""],
-  ["a blank name", "   "],
-  ["a 41-character name", "a".repeat(41)],
-] as const) {
-  test(`${label} is rejected in the browser without calling the API`, async ({ page }) => {
-    const requested = await serveApi(page);
-    await page.goto("./");
-    await submitGreeting(page, name);
-    await expect(greetingStatus(page)).toHaveText("Enter a name of 1 to 40 characters.");
-    const field = page.getByLabel("Your name");
-    await expect(field).toHaveAttribute("aria-invalid", "true");
-    await expect(field).toHaveAccessibleDescription("1 to 40 characters.");
-    expect(requested).toEqual([]);
-  });
-}
-
-test("a 40-character name is accepted", async ({ page }) => {
-  await serveApi(page);
-  await page.goto("./");
-  const name = "a".repeat(40);
-  await submitGreeting(page, name);
-  await expect(greetingStatus(page)).toHaveText(`Hello, ${name}! (from ${TEST_APP_NAME})`);
+test("the new key can be copied", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium lets a test read the clipboard");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await serveApp(page);
+  await page.goto("./settings");
+  await page.getByLabel("Name").fill("my script");
+  await page.getByRole("button", { name: "Create key" }).click();
+  await page.getByRole("button", { name: "Copy" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("secret-of-key-1");
 });
 
-test("Greet is disabled while a call is in flight and the status names the request", async ({
-  page,
-}) => {
-  const info = gatedAppInfo();
-  try {
-    await serveApi(page, { info: info.layer });
-    await page.goto("./");
-    await submitGreeting(page, "Ada");
-    await expect(greetingStatus(page)).toHaveText("Greeting Ada…");
-    await expect(greetingForm(page).greet).toBeDisabled();
-    info.release();
-    await expect(greetingStatus(page)).toHaveText(`Hello, Ada! (from ${TEST_APP_NAME})`);
-    await expect(greetingForm(page).greet).toBeEnabled();
-  } finally {
-    info.release();
-  }
+test("an admin removes someone's access", async ({ page }) => {
+  await serveApp(page);
+  await page.goto("./people");
+  await page.getByRole("button", { name: "Remove access for Bob" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove access" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Bob" })).toContainText("No access");
 });
 
-for (const [label, breakApi] of [
-  ["a network failure", dropApiRequests],
-  ["a non-RPC 503 answer", (page: Page) => answerApiWith(page, 503)],
-] as const) {
-  test(`${label} shows Unavailable, and retrying after recovery succeeds`, async ({ page }) => {
-    await serveApi(page);
-    await page.goto("./");
-    const restoreApi = await breakApi(page);
-    await submitGreeting(page, "Ada");
-    await expect(greetingStatus(page)).toHaveText("The API didn't answer. Try again.");
-    await restoreApi();
-    await greetingForm(page).greet.click();
-    await expect(greetingStatus(page)).toHaveText(`Hello, Ada! (from ${TEST_APP_NAME})`);
-  });
-}
-
-test("keyboard users reach every control with a visible focus ring and submit with Enter", async ({
+test("keyboard users reach every control with a visible focus ring, and submit with Enter", async ({
   page,
   browserName,
 }) => {
-  const requested = await serveApi(page);
+  await serveApp(page);
   await page.goto("./");
   await expect(heading(page)).toBeVisible();
-  const keys = tabKeys(browserName);
-  const increment = page.getByRole("button", { name: "Increment" });
-  const reset = page.getByRole("button", { name: "Reset" });
-  const form = greetingForm(page);
-
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
-  await page.keyboard.press(keys.next);
-  await expectFocusVisible(page.getByRole("link", { name: "Log in" }));
-  await page.keyboard.press(keys.next);
-  await expectFocusVisible(increment);
+  const { next, previous } = tabKeys(browserName);
+  const inOrder = [
+    page.getByRole("link", { name: "Reports" }),
+    page.getByRole("link", { name: "Settings" }),
+    page.getByRole("link", { name: "People" }),
+    page.getByRole("button", { name: "Log out" }),
+    page.getByLabel("Days of history"),
+    page.getByRole("button", { name: "Request report" }),
+  ];
+  for (const control of inOrder) {
+    await page.keyboard.press(next);
+    await expectFocusVisible(control);
+  }
+  await page.keyboard.press(previous);
+  await page.keyboard.type("5");
   await page.keyboard.press("Enter");
-  await page.keyboard.press("Space");
-  await expect(page.getByText("Count: 2")).toBeVisible();
-
-  await page.keyboard.press(keys.next);
-  await expectFocusVisible(reset);
-  await page.keyboard.press(keys.next);
-  await expectFocusVisible(form.name);
-  await page.keyboard.press(keys.next);
-  await expectFocusVisible(form.greet);
-  await page.keyboard.press(keys.previous);
-  await expect(form.name).toBeFocused();
-
-  await page.keyboard.type("Grace");
-  await page.keyboard.press("Enter");
-  await expect(greetingStatus(page)).toHaveText(`Hello, Grace! (from ${TEST_APP_NAME})`);
-  await expect(form.name).toBeFocused();
-  expect(requested).toEqual([rpcPath()]);
+  await expect(page).toHaveURL(/\/reports\//);
 });

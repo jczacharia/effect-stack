@@ -6,6 +6,10 @@ import { Action, authorize } from "../Identity/Permissions.ts";
 import { Session } from "../Identity/Session.middleware.ts";
 import { UserId } from "../Identity/User.id.ts";
 import { ReportRequest } from "./ReportRequest.aggregate.ts";
+import { ReportDays } from "./RequestReport.command.ts";
+
+export const ReportProgress = Schema.Literals(["requested", "ready", "failed"]);
+export type ReportProgress = typeof ReportProgress.Type;
 
 /** What a report's page shows. It updates by itself while the page is open. */
 export class ReportStatus extends Domain.View("ReportStatus", {
@@ -15,12 +19,17 @@ export class ReportStatus extends Domain.View("ReportStatus", {
   rejects: [Forbidden],
   state: Schema.Struct({
     ownerId: Schema.NullOr(UserId),
-    status: Schema.Literals(["requested", "ready", "failed"]),
+    days: Schema.NullOr(ReportDays),
+    status: ReportProgress,
     reason: Schema.NullOr(Schema.String), // why it failed
   }),
-  initial: { ownerId: null, status: "requested", reason: null },
+  initial: { ownerId: null, days: null, status: "requested", reason: null },
   evolve: {
-    ReportRequested: (view, event) => ({ ...view, ownerId: event.ownerId }),
+    ReportRequested: (view, event) => ({
+      ...view,
+      ownerId: event.ownerId,
+      days: event.days,
+    }),
     ReportReady: (view) => ({ ...view, status: "ready" as const }),
     ReportFailed: (view, event) => ({
       ...view,

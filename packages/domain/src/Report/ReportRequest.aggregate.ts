@@ -53,11 +53,11 @@ export class ReportRequest extends Domain.Aggregate("ReportRequest", {
       yield* authorize(Action.cases.RecordReportResult.make({}));
       return yield* ReportState.match(report, {
         New: () => NotRequested.make(),
-        Requested: () =>
+        Requested: ({ ownerId }) =>
           Effect.succeed(
             ReportResult.match(command.result, {
-              Ready: () => [ReportReady.make({})],
-              Failed: ({ reason }) => [ReportFailed.make({ reason })],
+              Ready: () => [ReportReady.make({ ownerId })],
+              Failed: ({ reason }) => [ReportFailed.make({ ownerId, reason })],
             }),
           ),
         // No events: the first result stands, and hearing it twice is fine.

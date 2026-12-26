@@ -2,7 +2,7 @@
 
 A starter for TypeScript apps on Cloudflare, built with Effect 4, [Effect UI](https://ui.effect.website), Bun, mise, and Alchemy v2.
 
-It comes with an Effect UI page (a counter and a typed RPC call), a small Effect service, a `GET /api/health` route, a typed Effect RPC endpoint at `POST /api/rpc`, and an Alchemy stack with two Workers: a Website that serves the UI and an API. Both Workers send logs and traces to Workers Observability, and the API's Effect spans show up in Cloudflare's trace view.
+It comes with sign-in, permissions and API keys, and with one small sample feature: people ask for a report, a vendor makes it, and the page follows along live. The vendor is simulated. An Alchemy stack deploys two Workers: a Website that serves the UI and an API. Both Workers send logs and traces to Workers Observability, and the API's Effect spans show up in Cloudflare's trace view.
 
 ```sh
 mise trust && mise install
@@ -12,7 +12,16 @@ mise run test:e2e:install && mise run test:e2e   # browser tests
 mise run dev
 ```
 
-`mise run dev` prints a Website URL. Log in there as `dev@example.com` with the password `local-dev-password`; that account exists only under `mise run dev`, and a deployed app has no way to log in yet. The UI is served there, and `/api/*` is forwarded to the API Worker, which also has its own workers.dev URL. `GET /api/health` returns `{ "name": "Project starter", "status": "ok" }`. `POST /api/rpc` serves the `AppRpcs` group from `packages/domain/src/rpc.ts`, which the UI calls through a typed client. Unknown API routes return a JSON 404.
+`mise run dev` prints a Website URL. Log in there as `dev@example.com` with the password `local-dev-password`; that account exists only under `mise run dev`. A deployed app needs [Google sign-in](#sign-in-settings).
+
+| Page     | What people do there                                                 |
+| -------- | -------------------------------------------------------------------- |
+| Reports  | Ask for a report, and see their own                                  |
+| A report | Follow its status, and simulate the vendor's answer where that is on |
+| Settings | Make, list and delete [API keys](#api-keys)                          |
+| People   | Admins only: see who has signed in, and remove someone's access      |
+
+The app is dark only. To add a light theme, `packages/web/src/styles.css` already has its colors, and `class="dark"` in `packages/web/index.html` is what picks the dark ones.
 
 ## Layout
 
@@ -21,31 +30,34 @@ Six Bun workspace packages: the four in `packages/`, plus `e2e` and `tasks`.
 ```text
 packages/
   domain/src/
-    model.ts / service.ts        portable Schema and Effect service
-    rpc.ts                       shared RPC contract
-    api.ts / api.test.ts         routes, RPC request bounds, HTTP tests
-  server/src/{api,edge,worker}.ts  API Worker, forwarding edge, settings every
-                                 Worker shares
+    Reports.model.ts             the model: what a report is and what can happen
+    ReportsApi.api.ts            what the UI may send and read
+    rpc.ts                       the other calls: people, simulated webhooks
+    Report/                      one file per command, view and policy
+    Identity/                    who is asking, and Permissions.ts: who may do what
+    api.ts                       routes and request limits
+  server/src/
+    api.ts / edge.ts             API Worker, and the Website's Worker
+    appRoutes.ts                 everything the API answers
+    Auth/                        Better Auth, sessions, API keys, people
+    Webhooks/                    checks signed webhooks, and simulates them
   web/
     index.html / public/         page, favicon and headers
     src/
-      entry.ts                   mounts the app, provides the RPC client
-      api.ts / api.test.ts       typed RPC client and Command tests
-      rpc.test.ts                client-server tests
-      App.ts                     root component: Model, Messages, Commands,
-                                 update, view
-      App.story.test.ts / App.scene.test.ts  update and view tests
-      styles.css                 light/dark Tailwind theme
-      components/ui/             styled badge, bubble, button, empty, input,
-                                 message, textarea, and Trace on
-                                 effect/ui/kit
-      lib/utils.ts               `cn` and `mergeClass` class helpers
+      entry.ts                   mounts the app, provides what calls the server
+      routes.ts                  every address the app has
+      Root.ts                    signed in or not, and which page to show
+      pages/                     one file per page
+      components/                header, problems, confirm button
+      components/ui/             styled parts on effect/ui/kit
+      styles.css                 shadcn's neutral colors
   infra/
     alchemy.run.ts               re-exports the stack
     src/stack.ts                 the Alchemy stack and its deploy settings
 e2e/src/
   *.spec.ts                      Playwright and axe tests of the built UI
-  api.ts                         serves the real API routes to the page
+  server.ts                      the real model and routes, in memory
+  app.ts                         connects the page to that server
   page.ts                        shared page checks (clean boot, CSP, focus)
 tasks/src/                       our own lint rules and repo checks
 reference-repos/                 read-only source of the pinned Effect and
@@ -55,7 +67,7 @@ reference-repos/                 read-only source of the pinned Effect and
 
 Root files configure Bun, mise, Node.js, TypeScript (checked by tsrs), language servers for VS Code, Zed, Neovim, and Claude Code, Vitest with `@effect/vitest`, Oxlint/Oxfmt, the Effect UI DevTools MCP server, and dependency patches. Vite is configured in `packages/web/vite.config.ts` and Playwright in `e2e/playwright.config.ts`. Each package has its own `package.json` and `tsconfig.json`; the root `package.json` holds every dependency's version.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run build` on pushes to `main` and on pull requests, then the Playwright suite in Chromium and WebKit in a separate `browser` job. It doesn't deploy and needs no secrets. The browser tests serve the UI with `vite preview` and answer `/api/*` with the real routes in the test process, so native Worker, D1, Durable Object, and AI behavior still needs checks under `mise run dev`.
+GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run build` on pushes to `main` and on pull requests, then the Playwright suite in Chromium and WebKit in a separate `browser` job. It doesn't deploy and needs no secrets. The browser tests serve the UI with `vite preview` and answer `/api/*` with the real model and routes in the test process, with a stand-in for Better Auth, so sign-in, native Worker, D1, Durable Object, and AI behavior still needs checks under `mise run dev`.
 
 ## Starting a new project
 
@@ -64,7 +76,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run 
 3. Rename things: `name` in `package.json`, the `project-starter` stack name in `packages/infra/src/stack.ts`, the app name in `packages/server/src/api.ts`, and the page title, description, theme colors, and content in `packages/web/index.html` and `packages/web/src/`, plus `packages/web/public/favicon.svg`. Resource names stick once deployed, so settle them before the first deploy.
 4. Run `mise trust && mise install`. It installs Bun, Node.js for Vitest, and the locked dependencies. Read the [tooling guide](docs/tooling.md) before upgrading dependencies.
 5. Run `mise run sync-repos`. It clones the source of the pinned Effect and Alchemy versions into `reference-repos/`, for you and your agents to read. Git ignores the folder, so do this once in every clone.
-6. Replace the sample service and counter with your first real feature. Keep Cloudflare code in `packages/server/src/` and `packages/infra/src/`, and runtime boot in `packages/web/src/entry.ts`.
+6. Replace the reports sample with your first real feature. Keep sign-in, `packages/domain/src/Identity/`, and the Settings and People pages. Keep Cloudflare code in `packages/server/src/` and `packages/infra/src/`, and runtime boot in `packages/web/src/entry.ts`.
 7. Add your product's invariants to `AGENTS.md`, rewrite this README, and run the [checks](docs/guardrails.md).
 
 A prompt for an agent: "Read AGENTS.md and docs/. Adapt this starter for an application that does [product description]. Keep the stack and boundaries. Build one useful vertical slice and verify it locally. Do not deploy."
@@ -98,7 +110,7 @@ Under a base path, UI code must build URLs from `import.meta.env.BASE_URL`, not 
 | Variable                      | Default                                   | Effect                                                                                                           |
 | ----------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `AUTH_BASE_URL`               | None; locally, each request's address     | The app's public address, such as `https://cafe.example.com`. Scheme and host only, and https when deployed.     |
-| `AUTH_GOOGLE_ENABLED`         | `false`                                   | Turns Google sign-in on. The login page has no Google button yet.                                                |
+| `AUTH_GOOGLE_ENABLED`         | `false`                                   | Turns Google sign-in on, and its button on the login page.                                                       |
 | `AUTH_GOOGLE_CLIENT_ID`       | None                                      | Needed when Google is on.                                                                                        |
 | `AUTH_GOOGLE_CLIENT_SECRET`   | None                                      | Needed when Google is on.                                                                                        |
 | `AUTH_GOOGLE_ALLOWED_DOMAINS` | Empty                                     | Google Workspace domains that may sign in, separated by commas. Google needs an entry here or in the next one.   |
@@ -117,7 +129,7 @@ Never set `ALCHEMY_DEV` yourself. A deploy refuses it, because the deployed app 
 
 ### API keys
 
-Agents and scripts send `Authorization: Bearer <key>`. A key acts for the person who made it, but never as an admin, and it stops working after 90 days, when it is deleted, or when its owner is banned. A signed-in person manages their own keys with these routes. They are public, and refuse anyone without a session cookie:
+Agents and scripts send `Authorization: Bearer <key>`. A key acts for the person who made it, but never as an admin, and it stops working after 90 days, when it is deleted, or when its owner is banned. A signed-in person manages their own keys on the Settings page, which calls these routes. They are public, and refuse anyone without a session cookie:
 
 | Route                           | Body             | Effect                                                  |
 | ------------------------------- | ---------------- | ------------------------------------------------------- |
@@ -125,7 +137,15 @@ Agents and scripts send `Authorization: Bearer <key>`. A key acts for the person
 | `GET /api/auth/api-key/list`    |                  | Lists your keys: names, first characters and dates.     |
 | `POST /api/auth/api-key/delete` | `{ "keyId": … }` | Deletes one of your keys. It stops working at once.     |
 
-An admin ends someone's access with the `RemoveAccess` call on `/api/people` (`packages/domain/src/Identity/People.rpc.ts`). It signs them out, deletes their keys and refuses their next sign-in. There is no page for it yet.
+### Removing someone's access
+
+An admin does this on the People page. It signs the person out, deletes their keys and refuses their next sign-in. There is no way to undo it in the app.
+
+### Simulated webhooks
+
+The sample's vendor reports back with a signed webhook to `POST /webhooks/vendor`. Anyone can call that address, and only a webhook with a good signature, signed in the last 5 minutes, gets through. For a real vendor, change the trusted keys in `packages/server/src/Webhooks/WebhookVerifier.ts`.
+
+A report page has buttons that play the vendor. They are on under `mise run dev`. Set `DEMO_WEBHOOKS_ENABLED=true` where the variables above go to turn them on in a deployed demo. When they are off, nothing accepts the simulated vendor's signature.
 
 ## Telemetry
 

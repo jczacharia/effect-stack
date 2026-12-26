@@ -2,6 +2,7 @@ import * as Domain from "@alchemy.run/domain";
 import * as Schema from "effect/Schema";
 import { Forbidden } from "../Identity/Forbidden.rejection.ts";
 import { Session } from "../Identity/Session.middleware.ts";
+import { UserId } from "../Identity/User.id.ts";
 import { ReportRequestId } from "./ReportRequest.id.ts";
 
 /** How the vendor's work ended. */
@@ -11,9 +12,13 @@ export const ReportResult = Schema.TaggedUnion({
 });
 export type ReportResult = typeof ReportResult.Type;
 
-export class ReportReady extends Domain.Event("ReportReady") {}
+// Both name the owner, so that a list of someone's reports knows whose list to change.
+export class ReportReady extends Domain.Event("ReportReady", { ownerId: UserId }) {}
 
-export class ReportFailed extends Domain.Event("ReportFailed", { reason: Schema.String }) {}
+export class ReportFailed extends Domain.Event("ReportFailed", {
+  ownerId: UserId,
+  reason: Schema.String,
+}) {}
 
 /** Nobody requested a report with this id. */
 export class NotRequested extends Domain.Rejection("NotRequested") {}

@@ -26,7 +26,7 @@ describe.each([
   "/api/rpc",
   "/api/auth/sign-out",
   "/api/auth/api-key/create",
-  "/api/people",
+  "/webhooks/vendor",
 ])("POST %s", (path) => {
   it.effect("refuses another site, even with a good cookie", () =>
     Effect.gen(function* () {
