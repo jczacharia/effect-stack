@@ -10,6 +10,7 @@
     "@alchemy.run/cloudflare": "catalog:",
     "@alchemy.run/domain": "catalog:",
     "@app/domain": "workspace:*",
+    "@better-auth/api-key": "catalog:",
     "alchemy": "catalog:",
     "better-auth": "catalog:",
     "effect": "catalog:"

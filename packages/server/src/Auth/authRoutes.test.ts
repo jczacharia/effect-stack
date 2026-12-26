@@ -29,6 +29,7 @@ const served = HttpRouter.serve(authRoutes, {
     Layer.succeed(Auth, {
       fetch: LocalUserFailed.make({ cause: "no table" }),
       session: () => SessionUnavailable.make(),
+      agent: () => SessionUnavailable.make(),
     }),
   ),
   Layer.provideMerge(NodeHttpServer.layerTest),

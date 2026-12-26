@@ -1,4 +1,5 @@
 import { BetterAuth } from "@alchemy.run/better-auth";
+import type { Actor } from "@app/domain/Identity/Actor";
 import type { SessionUnavailable } from "@app/domain/Identity/Session.middleware";
 import { RuntimeContext } from "alchemy";
 import type { HttpEffect } from "alchemy/Http";
@@ -9,10 +10,12 @@ import * as Layer from "effect/Layer";
 import type * as Option from "effect/Option";
 import * as Predicate from "effect/Predicate";
 import type * as Redacted from "effect/Redacted";
+import { apiKeys } from "./apiKeys.ts";
 import { authLogger } from "./authLogger.ts";
 import { banOnly } from "./banOnly.ts";
 import { googleProvider, onlyAllowedGoogleAccounts } from "./googleSignIn.ts";
 import { ensureLocalUser, type LocalUserFailed } from "./LocalUser.ts";
+import { readKey } from "./readKey.ts";
 import { readSession, type SessionAnswer } from "./readSession.ts";
 
 /** Google sign-in, and who may use it. At least one of the two lists has an entry. */
@@ -39,7 +42,7 @@ export interface AuthSettings {
   readonly secret?: string;
 }
 
-/** Better Auth: who people are, and the cookie that says so. */
+/** Better Auth: who people are, and the cookie or key that says so. */
 export class Auth extends Context.Service<
   Auth,
   {
@@ -54,6 +57,10 @@ export class Auth extends Context.Service<
       headers: Headers,
       options: { readonly renew: boolean },
     ) => Effect.Effect<SessionAnswer, SessionUnavailable>;
+    /** The agent behind an API key, if the key works. */
+    readonly agent: (
+      key: Redacted.Redacted,
+    ) => Effect.Effect<Option.Option<Actor>, SessionUnavailable>;
   }
 >()("app/Auth") {
   static readonly layer = (settings: AuthSettings) =>
@@ -70,7 +77,7 @@ export class Auth extends Context.Service<
           user: { validateUserInfo: onlyAllowedGoogleAccounts(settings.google) },
           // Someone with the same address in two places is not known to be the same person.
           account: { accountLinking: { enabled: false } },
-          plugins: [banOnly],
+          plugins: [banOnly, apiKeys],
           // No `level`: setting it makes Better Auth log each refusal twice.
           logger,
         });
@@ -78,9 +85,12 @@ export class Auth extends Context.Service<
           readSession(auth.auth, settings.adminEmails, headers, options).pipe(
             Effect.provide(RuntimeContext.phantom),
           );
-        if (!settings.localUser) return { fetch: auth.fetch, session };
+        const agent: Auth["Service"]["agent"] = (key) =>
+          readKey(auth.auth, key).pipe(Effect.provide(RuntimeContext.phantom));
+        if (!settings.localUser) return { fetch: auth.fetch, session, agent };
         return {
           session,
+          agent,
           fetch: Effect.gen(function* () {
             const request = yield* HttpServerRequest.HttpServerRequest;
             // Here, because the database can't be reached before the first request.
