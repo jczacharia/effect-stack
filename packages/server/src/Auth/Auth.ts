@@ -78,6 +78,8 @@ export class Auth extends Context.Service<
           // Someone with the same address in two places is not known to be the same person.
           account: { accountLinking: { enabled: false } },
           plugins: [banOnly, apiKeys],
+          // Refuses changes from other sites. Left out, Better Auth turns this off in tests.
+          advanced: { disableOriginCheck: false },
           // No `level`: setting it makes Better Auth log each refusal twice.
           logger,
         });

@@ -1,91 +1,32 @@
-import { BetterAuth, Memory } from "@alchemy.run/better-auth";
-import * as Domain from "@alchemy.run/domain";
 import { Actor } from "@app/domain/Identity/Actor";
 import { CurrentActor } from "@app/domain/Identity/CurrentActor.context";
 import { UserId } from "@app/domain/Identity/User.id";
 import { ReportRequest } from "@app/domain/Report/ReportRequest.aggregate";
 import { ReportRequestId } from "@app/domain/Report/ReportRequest.id";
-import { ReportVendor } from "@app/domain/Report/ReportVendor.external";
 import { RequestReport } from "@app/domain/Report/RequestReport.command";
-import { Reports, ReportsHandlers } from "@app/domain/Reports.model";
-import { ReportsApi } from "@app/domain/ReportsApi.api";
-import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { assert, describe, it } from "@effect/vitest";
-import { RuntimeContext } from "alchemy";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as Cookies from "effect/http/Cookies";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
-import * as HttpRouter from "effect/http/HttpRouter";
-import * as HttpServer from "effect/http/HttpServer";
 import * as Layer from "effect/Layer";
 import * as Logger from "effect/Logger";
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
-import * as Socket from "effect/socket/Socket";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { apiKeys } from "./apiKeys.ts";
-import { Auth, type AuthSettings } from "./Auth.ts";
-import { authRoutes } from "./authRoutes.ts";
 import { LOCAL_USER } from "./LocalUser.ts";
-import { meRoute } from "./meRoute.ts";
-import { SessionLive } from "./Session.ts";
-
-/** Better Auth's tables, by name. A test changes a row to play someone else's part. */
-type Tables = Record<string, Array<object>>;
-
-const secret = "a-test-secret-a-test-secret-a-test-secret";
-
-const settings = (adminEmails: ReadonlyArray<string> = []): AuthSettings => ({
-  baseURL: undefined,
-  passwordEnabled: true,
-  localUser: true,
-  google: Option.none(),
-  adminEmails,
-  secret,
-});
-
-const VendorTest = ReportVendor.toLayer(Effect.succeed({ start: () => Effect.succeed({}) }));
-const Model = Reports.layer(ReportsHandlers).pipe(
-  Layer.provide(Layer.merge(VendorTest, Domain.InMemory)),
-);
-
-const reportsRoute = ReportsApi.pipe(
-  Effect.map((api) => HttpRouter.add("*", "/api", api.fetch)),
-  Layer.unwrap,
-);
-
-/** Sign-in, "who am I" and the Reports Api on a real HTTP server, all in memory. */
-const served = (tables: Tables = {}, adminEmails: ReadonlyArray<string> = []) =>
-  HttpRouter.serve(Layer.mergeAll(authRoutes, meRoute, reportsRoute), {
-    disableLogger: true,
-    disableListenLog: true,
-  }).pipe(
-    Layer.provide(SessionLive),
-    Layer.provide(Auth.layer(settings(adminEmails)).pipe(Layer.provide(Memory(tables)))),
-    Layer.provideMerge(Model),
-    Layer.provideMerge(NodeHttpServer.layerTest),
-    Layer.provideMerge(RuntimeContext.phantom),
-  );
-
-/** Logs the local user in, and returns the cookie a browser would keep. */
-const logIn = Effect.gen(function* () {
-  const client = yield* HttpClient.HttpClient;
-  const { email, password } = LOCAL_USER;
-  const response = yield* client.execute(
-    HttpClientRequest.post("/api/auth/sign-in/email").pipe(
-      HttpClientRequest.bodyJsonUnsafe({ email, password }),
-    ),
-  );
-  assert.strictEqual(response.status, 200);
-  return { cookie: Cookies.toCookieHeader(response.cookies), body: yield* response.json };
-});
+import {
+  bearer,
+  change,
+  createKey,
+  keyRoute,
+  logIn,
+  reportsWith,
+  served,
+  type Tables,
+} from "./testServer.ts";
 
 const whoAmI = Effect.fnUntraced(function* (cookie: string) {
   const client = yield* HttpClient.HttpClient;
@@ -95,45 +36,8 @@ const whoAmI = Effect.fnUntraced(function* (cookie: string) {
   return { response, body: yield* response.json };
 });
 
-/** The Reports Api as a client that sends these headers calls it. An open page is a WebSocket. */
-const reportsWith = Effect.fnUntraced(function* (headers: Record<string, string>) {
-  const { address } = yield* HttpServer.HttpServer;
-  const port = "port" in address ? address.port : 0;
-  const withCookie = HttpClient.HttpClient.pipe(
-    Effect.map(HttpClient.mapRequest(HttpClientRequest.setHeaders(headers))),
-    Layer.effect(HttpClient.HttpClient),
-    Layer.provide(FetchHttpClient.layer),
-  );
-  const sockets = Layer.succeed(
-    Socket.WebSocketConstructor,
-    // Node's WebSocket can send headers, which the browser type we compile against doesn't know.
-    (url) => Reflect.construct(WebSocket, [url, { headers }]),
-  );
-  return yield* ReportsApi.client.pipe(
-    Effect.provide(
-      Domain.protocolWebSocket(`http://127.0.0.1:${port}/api`).pipe(
-        Layer.provide(Layer.merge(withCookie, sockets)),
-      ),
-    ),
-  );
-});
-
 /** The same, as a browser with this cookie. */
 const reportsAs = (cookie: string) => reportsWith({ cookie });
-
-const decodeRow = Schema.decodeUnknownEffect(Schema.Struct({ id: Schema.String }));
-
-/** Makes a key for the first user. No route does this yet, so it goes to Better Auth directly. */
-const createKey = Effect.fnUntraced(function* (tables: Tables) {
-  const { auth } = yield* BetterAuth({ secret, plugins: [apiKeys] }).pipe(
-    Effect.provide(Memory(tables)),
-  );
-  const { api } = yield* auth;
-  const { id: userId } = yield* decodeRow(tables["user"]?.[0]);
-  return yield* Effect.promise(() => api.createApiKey({ body: { userId } }));
-});
-
-const bearer = (key: string) => ({ authorization: `Bearer ${key}` });
 
 /** Someone else asks for a report, without going through the Api. */
 const strangerRequests = Effect.fnUntraced(function* (reportId: ReportRequestId) {
@@ -145,10 +49,6 @@ const strangerRequests = Effect.fnUntraced(function* (reportId: ReportRequestId)
 });
 
 const reportId = ReportRequestId.make("report-1");
-
-const change = (tables: Tables, table: string, fields: object) => {
-  tables[table] = (tables[table] ?? []).map((row) => ({ ...row, ...fields }));
-};
 
 describe("who am I", () => {
   it.effect("answers with a name and a role, and nothing else", () =>
@@ -343,8 +243,8 @@ describe("the Reports Api behind an API key", () => {
   it.effect("a key acts for its owner, as often as it likes", () => {
     const tables: Tables = {};
     return Effect.gen(function* () {
-      yield* logIn;
-      const { key } = yield* createKey(tables);
+      const { cookie } = yield* logIn;
+      const { key } = yield* createKey(cookie);
       const reports = yield* reportsWith(bearer(key));
       yield* reports.RequestReport({ reportId, days: 30 }, { consistency: "strong" });
       // The plugin's own limit would stop the key after 10 calls.
@@ -359,22 +259,12 @@ describe("the Reports Api behind an API key", () => {
     const tables: Tables = {};
     return Effect.gen(function* () {
       yield* strangerRequests(reportId);
-      yield* logIn;
-      const { key } = yield* createKey(tables);
+      const { cookie } = yield* logIn;
+      const { key } = yield* createKey(cookie);
       const reports = yield* reportsWith(bearer(key));
       const refused = yield* Effect.flip(reports.ReportStatus.get(reportId));
       assert.propertyVal(refused, "_tag", "Forbidden");
     }).pipe(Effect.scoped, Effect.provide(served(tables, [LOCAL_USER.email])));
-  });
-
-  it.effect("a key lasts 90 days", () => {
-    const tables: Tables = {};
-    return Effect.gen(function* () {
-      yield* logIn;
-      const { createdAt, expiresAt } = yield* createKey(tables);
-      const days = ((expiresAt?.getTime() ?? 0) - createdAt.getTime()) / 86_400_000;
-      assert.approximately(days, 90, 0.01);
-    }).pipe(Effect.provide(served(tables)));
   });
 
   const refusals: ReadonlyArray<readonly [string, (tables: Tables, key: string) => string]> = [
@@ -421,8 +311,8 @@ describe("the Reports Api behind an API key", () => {
   it.effect.each(refusals)("%s is refused", ([, spoil]) => {
     const tables: Tables = {};
     return Effect.gen(function* () {
-      yield* logIn;
-      const { key } = yield* createKey(tables);
+      const { cookie } = yield* logIn;
+      const { key } = yield* createKey(cookie);
       const reports = yield* reportsWith({ authorization: spoil(tables, key) });
       const refused = yield* Effect.flip(reports.RequestReport({ reportId, days: 30 }));
       assert.propertyVal(refused, "_tag", "Unauthorized");
@@ -441,8 +331,8 @@ describe("the Reports Api behind an API key", () => {
   it.effect('when keys can\'t be read, it says so instead of "bad key"', () => {
     const tables: Tables = {};
     return Effect.gen(function* () {
-      yield* logIn;
-      const { key } = yield* createKey(tables);
+      const { cookie } = yield* logIn;
+      const { key } = yield* createKey(cookie);
       // Reading the table fails, as when the database is down.
       tables["apikey"] = Object.assign([], { filter: null });
       const reports = yield* reportsWith(bearer(key));
@@ -466,17 +356,12 @@ describe("the Reports Api behind an API key", () => {
   it.effect("a key isn't a login: it can't make another key or say who it is", () => {
     const tables: Tables = {};
     return Effect.gen(function* () {
-      yield* logIn;
-      const { key } = yield* createKey(tables);
+      const { cookie } = yield* logIn;
+      const { key } = yield* createKey(cookie);
       const headers = { ...bearer(key), "x-api-key": key };
+      const create = yield* keyRoute("POST", "create", headers, { name: "another" });
+      assert.strictEqual(create.status, 401);
       const client = yield* HttpClient.HttpClient;
-      const create = yield* client.execute(
-        HttpClientRequest.post("/api/auth/api-key/create").pipe(
-          HttpClientRequest.setHeaders(headers),
-          HttpClientRequest.bodyJsonUnsafe({ name: "another" }),
-        ),
-      );
-      assert.strictEqual(create.status, 404);
       const me = yield* client.execute(
         HttpClientRequest.get("/api/me").pipe(HttpClientRequest.setHeaders(headers)),
       );

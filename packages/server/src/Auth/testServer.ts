@@ -1,0 +1,153 @@
+import { Memory } from "@alchemy.run/better-auth";
+import * as Domain from "@alchemy.run/domain";
+import { ReportVendor } from "@app/domain/Report/ReportVendor.external";
+import { Reports, ReportsHandlers } from "@app/domain/Reports.model";
+import { ReportsApi } from "@app/domain/ReportsApi.api";
+import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
+import { assert } from "@effect/vitest";
+import { RuntimeContext } from "alchemy";
+import * as Array from "effect/Array";
+import * as Effect from "effect/Effect";
+import * as Cookies from "effect/http/Cookies";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as HttpRouter from "effect/http/HttpRouter";
+import * as HttpServer from "effect/http/HttpServer";
+import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import * as Socket from "effect/socket/Socket";
+import { Auth, type AuthSettings } from "./Auth.ts";
+import { authRoutes } from "./authRoutes.ts";
+import { LOCAL_USER } from "./LocalUser.ts";
+import { meRoute } from "./meRoute.ts";
+import { SessionLive } from "./Session.ts";
+
+/** Better Auth's tables, by name. A test changes a row to play someone else's part. */
+export type Tables = Record<string, Array<object>>;
+
+const secret = "a-test-secret-a-test-secret-a-test-secret";
+
+const settings = (adminEmails: ReadonlyArray<string> = []): AuthSettings => ({
+  baseURL: undefined,
+  passwordEnabled: true,
+  localUser: true,
+  google: Option.none(),
+  adminEmails,
+  secret,
+});
+
+const VendorTest = ReportVendor.toLayer(Effect.succeed({ start: () => Effect.succeed({}) }));
+const Model = Reports.layer(ReportsHandlers).pipe(
+  Layer.provide(Layer.merge(VendorTest, Domain.InMemory)),
+);
+
+const reportsRoute = ReportsApi.pipe(
+  Effect.map((api) => HttpRouter.add("*", "/api", api.fetch)),
+  Layer.unwrap,
+);
+
+/** The test server's own address. */
+const ownOrigin = Effect.gen(function* () {
+  const { address } = yield* HttpServer.HttpServer;
+  const port = "port" in address ? address.port : 0;
+  return `http://127.0.0.1:${port}`;
+});
+
+/**
+ * A real HTTP server, and a client that sends `origin` as a page of ours would. Give the origin when
+ * the settings have a `baseURL`.
+ */
+export const serverAndPage = (baseURL?: string) =>
+  Effect.gen(function* () {
+    const client = yield* HttpClient.HttpClient;
+    const origin = baseURL ?? (yield* ownOrigin);
+    return HttpClient.mapRequest(client, (request) =>
+      HttpClientRequest.setHeaders(request, { origin, ...request.headers }),
+    );
+  }).pipe(Layer.effect(HttpClient.HttpClient), Layer.provideMerge(NodeHttpServer.layerTest));
+
+/** Sign-in, "who am I" and the Reports Api on a real HTTP server, all in memory. */
+export const served = (tables: Tables = {}, adminEmails: ReadonlyArray<string> = []) =>
+  HttpRouter.serve(Layer.mergeAll(authRoutes, meRoute, reportsRoute), {
+    disableLogger: true,
+    disableListenLog: true,
+  }).pipe(
+    Layer.provide(SessionLive),
+    Layer.provide(Auth.layer(settings(adminEmails)).pipe(Layer.provide(Memory(tables)))),
+    Layer.provideMerge(Model),
+    Layer.provideMerge(serverAndPage()),
+    Layer.provideMerge(RuntimeContext.phantom),
+  );
+
+/** Logs the local user in, and returns the cookie a browser would keep. */
+export const logIn = Effect.gen(function* () {
+  const client = yield* HttpClient.HttpClient;
+  const { email, password } = LOCAL_USER;
+  const response = yield* client.execute(
+    HttpClientRequest.post("/api/auth/sign-in/email").pipe(
+      HttpClientRequest.bodyJsonUnsafe({ email, password }),
+    ),
+  );
+  assert.strictEqual(response.status, 200);
+  return { cookie: Cookies.toCookieHeader(response.cookies), body: yield* response.json };
+});
+
+/** Calls one of the key routes. */
+export const keyRoute = Effect.fnUntraced(function* (
+  method: "GET" | "POST",
+  action: "create" | "list" | "delete",
+  headers: Record<string, string>,
+  body: object = {},
+) {
+  const client = yield* HttpClient.HttpClient;
+  const request = HttpClientRequest.make(method)(`/api/auth/api-key/${action}`).pipe(
+    HttpClientRequest.setHeaders(headers),
+  );
+  return yield* client.execute(
+    method === "GET" ? request : HttpClientRequest.bodyJsonUnsafe(request, body),
+  );
+});
+
+const CreatedKey = Schema.Struct({
+  id: Schema.String,
+  key: Schema.String,
+  createdAt: Schema.DateFromString,
+  expiresAt: Schema.DateFromString,
+});
+
+/** Makes a key for whoever has this cookie. */
+export const createKey = Effect.fnUntraced(function* (cookie: string, name = "a script") {
+  const response = yield* keyRoute("POST", "create", { cookie }, { name });
+  return yield* HttpClientResponse.schemaBodyJson(CreatedKey)(response);
+});
+
+export const bearer = (key: string) => ({ authorization: `Bearer ${key}` });
+
+/** The Reports Api as a client that sends these headers calls it. An open page is a WebSocket. */
+export const reportsWith = Effect.fnUntraced(function* (headers: Record<string, string>) {
+  const origin = yield* ownOrigin;
+  const withCookie = HttpClient.HttpClient.pipe(
+    Effect.map(HttpClient.mapRequest(HttpClientRequest.setHeaders(headers))),
+    Layer.effect(HttpClient.HttpClient),
+    Layer.provide(FetchHttpClient.layer),
+  );
+  const sockets = Layer.succeed(
+    Socket.WebSocketConstructor,
+    // Node's WebSocket can send headers, which the browser type we compile against doesn't know.
+    (url) => Reflect.construct(WebSocket, [url, { headers }]),
+  );
+  return yield* ReportsApi.client.pipe(
+    Effect.provide(
+      Domain.protocolWebSocket(`${origin}/api`).pipe(
+        Layer.provide(Layer.merge(withCookie, sockets)),
+      ),
+    ),
+  );
+});
+
+export const change = (tables: Tables, table: string, fields: object) => {
+  tables[table] = (tables[table] ?? []).map((row) => ({ ...row, ...fields }));
+};

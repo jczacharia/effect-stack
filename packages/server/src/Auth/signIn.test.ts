@@ -1,5 +1,4 @@
 import { Memory } from "@alchemy.run/better-auth";
-import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { afterAll, assert, beforeAll, describe, it, layer, vi } from "@effect/vitest";
 import { RuntimeContext } from "alchemy";
 import * as Effect from "effect/Effect";
@@ -17,6 +16,7 @@ import { Auth, type AuthSettings, type GoogleSettings } from "./Auth.ts";
 import { authRoutes } from "./authRoutes.ts";
 import { LOCAL_USER } from "./LocalUser.ts";
 import { meRoute } from "./meRoute.ts";
+import { serverAndPage, type Tables } from "./testServer.ts";
 
 const local: AuthSettings = {
   baseURL: undefined,
@@ -27,9 +27,6 @@ const local: AuthSettings = {
   secret: "a-test-secret-a-test-secret-a-test-secret",
 };
 
-/** Better Auth's tables, by name. */
-type Tables = Record<string, Array<object>>;
-
 /** The Worker's sign-in routes on a real HTTP server. The database starts empty unless given. */
 const served = (settings: AuthSettings, tables: Tables = {}) =>
   HttpRouter.serve(Layer.merge(authRoutes, meRoute), {
@@ -37,11 +34,11 @@ const served = (settings: AuthSettings, tables: Tables = {}) =>
     disableListenLog: true,
   }).pipe(
     Layer.provide(Auth.layer(settings).pipe(Layer.provide(Memory(tables)))),
-    Layer.provideMerge(NodeHttpServer.layerTest),
+    Layer.provideMerge(serverAndPage(settings.baseURL)),
     Layer.provideMerge(RuntimeContext.phantom),
   );
 
-/** Calls Better Auth the way the page does. A browser always sends `origin` with a POST. */
+/** Calls Better Auth the way the page does. */
 const call = Effect.fnUntraced(function* (
   path: string,
   options: { body?: object; cookie?: string },

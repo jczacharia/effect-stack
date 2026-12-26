@@ -115,6 +115,16 @@ To get a client id and secret, create an OAuth client for a web application in t
 
 Never set `ALCHEMY_DEV` yourself. A deploy refuses it, because the deployed app would act as if it ran locally and create an account whose password is public.
 
+### API keys
+
+Agents and scripts send `Authorization: Bearer <key>`. A key acts for the person who made it, but never as an admin, and it stops working after 90 days, when it is deleted, or when its owner is banned. A signed-in person manages their own keys with these routes. They are public, and refuse anyone without a session cookie:
+
+| Route                           | Body             | Effect                                                  |
+| ------------------------------- | ---------------- | ------------------------------------------------------- |
+| `POST /api/auth/api-key/create` | `{ "name": … }`  | Makes a key. This answer is the only one that shows it. |
+| `GET /api/auth/api-key/list`    |                  | Lists your keys: names, first characters and dates.     |
+| `POST /api/auth/api-key/delete` | `{ "keyId": … }` | Deletes one of your keys. It stops working at once.     |
+
 ## Telemetry
 
 Both Workers keep invocation logs and traces of every request, which is Cloudflare's default sampling rate. The API also provides `Cloudflare.Telemetry()`, which exports the automatic request span, named `GET` or `POST`, and any `Effect.withSpan` or `Effect.fn` spans to Cloudflare. It is set up in `packages/server/src/Observability.ts`.
