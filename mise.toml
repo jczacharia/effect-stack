@@ -42,6 +42,10 @@ run = "bun run build"
 [tasks.dev]
 run = "bun run dev"
 
+[tasks.dev-admin]
+env = { AUTH_ADMIN_EMAILS = "dev@example.com" }
+run = "bun run dev"
+
 [tasks.deploy]
 run = "bun run deploy --stage prod"
 
@@ -74,7 +78,7 @@ sync() {
   fi
   # Clone beside the old source, so a failed download leaves it in place.
   rm -rf "$folder.new"
-  git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$tag_prefix$wanted" "$url" "$folder.new"
+  git -c advice.detachedHead=false -c core.longpaths=true clone --quiet --depth 1 --branch "$tag_prefix$wanted" "$url" "$folder.new"
   rm -rf "$folder"
   mv "$folder.new" "$folder"
   echo "$folder now has $wanted"

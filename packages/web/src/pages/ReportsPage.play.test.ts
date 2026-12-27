@@ -40,9 +40,13 @@ describe("reports", () => {
 
   it.live("says that it is being requested, until its page opens", () =>
     Effect.gen(function* () {
-      const play = yield* open(makeWorld());
+      const world = makeWorld();
+      const play = yield* open(world);
+      yield* world.answers.close;
       yield* requestReport(play, "30");
+      yield* eventually(play, button("Requesting…"));
       yield* play.expect(button("Requesting…")).toBeDisabled();
+      yield* world.answers.open;
       yield* eventually(play, Locator.text("30 days of history"));
     }).pipe(Effect.scoped, Effect.provide(pageAt("/"))),
   );

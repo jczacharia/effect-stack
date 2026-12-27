@@ -11,5 +11,6 @@ test("an unexpected failure is explained to people, and reaches the console as a
   const errors = collectErrors(page);
   await page.goto("./people");
   await expect(page.getByText("The server didn't answer. Try again.")).toBeVisible();
-  expect(errors).toEqual([expect.stringContaining("probe crash")]);
+  // WebKit can deliver the console message after the text shows.
+  await expect.poll(() => errors).toEqual([expect.stringContaining("probe crash")]);
 });

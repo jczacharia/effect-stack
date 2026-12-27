@@ -19,6 +19,8 @@ export default defineConfig({
     dedupe: ["effect"],
   },
   server: {
+    // Alchemy waits for this server on IPv4. The default, localhost, can mean IPv6 (::1).
+    host: "127.0.0.1",
     watch: {
       ignored: [
         "**/.alchemy/**",

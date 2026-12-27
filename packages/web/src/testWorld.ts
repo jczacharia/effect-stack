@@ -14,6 +14,7 @@ import { ReportsApi } from "@app/domain/ReportsApi.api";
 import { AppRpcs } from "@app/domain/rpc";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
+import * as Latch from "effect/Latch";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
@@ -54,6 +55,8 @@ export interface World {
   readonly account: SignedInUser;
   /** Every call fails, as when the server is down. */
   down: boolean;
+  /** Close it to keep calls to the model waiting. */
+  readonly answers: Latch.Latch;
   settings: AppSettings;
   people: ReadonlyArray<Person>;
   keys: ReadonlyArray<ApiKey>;
@@ -65,6 +68,7 @@ export const makeWorld = (change: Partial<World> = {}): World => ({
   signedIn: ada,
   account: ada,
   down: false,
+  answers: Latch.makeUnsafe(true),
   settings: { passwordEnabled: true, googleEnabled: false, simulatedWebhooks: true },
   people: [person(root), person(ada)],
   keys: [],
@@ -124,7 +128,7 @@ const serverOf = (world: World) => {
             CurrentActor,
             Actor.cases.User.make({ userId: world.signedIn.id, role: world.signedIn.role }),
           ),
-    ),
+    ).pipe((answer) => world.answers.whenOpen(answer)),
   );
   const VendorTest = ReportVendor.toLayer(Effect.succeed({ start: () => Effect.succeed({}) }));
   const Model = Reports.layer(ReportsHandlers).pipe(

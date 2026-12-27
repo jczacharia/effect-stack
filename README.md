@@ -12,6 +12,12 @@ mise run test:e2e:install && mise run test:e2e   # browser tests
 mise run dev
 ```
 
+On Windows, install [Git](https://git-scm.com/downloads/win) and clone the repo, then run this in its folder. It installs mise and everything else, and is safe to run again:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
 `mise run dev` prints a Website URL. Log in there as `dev@example.com` with the password `local-dev-password`; that account exists only under `mise run dev`. A deployed app needs [Google sign-in](#sign-in-settings).
 
 | Page     | What people do there                                                 |
