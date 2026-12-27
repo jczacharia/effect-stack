@@ -38,6 +38,25 @@ describe("reports", () => {
     }).pipe(Effect.scoped, Effect.provide(pageAt("/"))),
   );
 
+  it.live("says that it is being requested, until its page opens", () =>
+    Effect.gen(function* () {
+      const play = yield* open(makeWorld());
+      yield* requestReport(play, "30");
+      yield* play.expect(button("Requesting…")).toBeDisabled();
+      yield* eventually(play, Locator.text("30 days of history"));
+    }).pipe(Effect.scoped, Effect.provide(pageAt("/"))),
+  );
+
+  it.live("the list says at what time each was requested", () =>
+    Effect.gen(function* () {
+      const play = yield* open(makeWorld());
+      yield* requestReport(play, "30");
+      yield* eventually(play, Locator.text("30 days of history"));
+      yield* goTo(AppRoute.Home());
+      yield* eventually(play, Locator.text(/\d:\d\d/));
+    }).pipe(Effect.scoped, Effect.provide(pageAt("/"))),
+  );
+
   it.live("a failed one says why", () =>
     Effect.gen(function* () {
       const play = yield* open(makeWorld());

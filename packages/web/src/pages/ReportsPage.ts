@@ -152,7 +152,7 @@ export const ReportsPageNoDeps = Html.component({
             }).attrs({ inputmode: "numeric", autocomplete: "off" }),
             Button(h, {
               props: { type: "submit", disabled: Attempt.guards.Sending(attempt) },
-            }).children("Request report"),
+            }).children(Attempt.guards.Sending(attempt) ? "Requesting…" : "Request report"),
           ),
           Alert(h, problem(attempt)),
         ),
@@ -186,7 +186,9 @@ export const ReportsPageNoDeps = Html.component({
                         )
                         .children(
                           h.span.class("font-medium").children(daysText(days)),
-                          h.span.class("text-muted-foreground").children(DateText(h, requestedAt)),
+                          h.span
+                            .class("text-muted-foreground")
+                            .children(DateText(h, requestedAt, "short")),
                           h.span.class("ml-auto").children(ProgressBadge(h, status)),
                         ),
                     ),

@@ -85,6 +85,8 @@ A prompt for an agent: "Read AGENTS.md and docs/. Adapt this starter for an appl
 
 Set up a Cloudflare profile with `mise run cloudflare:profile`, or point `ALCHEMY_PROFILE` at an existing one. `mise run deploy` deploys the `prod` stage. The first deploy may offer to create Cloudflare-hosted Alchemy state.
 
+Without a domain of your own, the app's workers.dev address has a random part that you only learn from the first deploy. So deploy twice: first with `AUTH_BASE_URL=https://placeholder.example.com`, then with the address that deploy printed. Sign-in works after the second.
+
 The API has no public URL of its own. The Website passes every call on to it, though, so anyone can call every endpoint. `packages/server/src/FrontDoor.ts` refuses calls from other sites, and each endpoint decides who gets an answer.
 
 ### Environment variables

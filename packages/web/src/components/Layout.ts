@@ -58,11 +58,11 @@ export const listClass = "divide-y rounded-xl border bg-card text-sm";
 export const Loading = <M>(h: Html.H<M>) =>
   h.p.class("text-sm text-muted-foreground").attr("role", "status").children("Loading…");
 
-/** A date, the way the reader's browser writes them. */
-export const DateText = <M>(h: Html.H<M>, date: DateTime.Utc) =>
+/** A date, the way the reader's browser writes them. Give a `timeStyle` to show the time too. */
+export const DateText = <M>(h: Html.H<M>, date: DateTime.Utc, timeStyle?: "short") =>
   h.time
     .attr("datetime", DateTime.formatIso(date))
-    .children(DateTime.formatLocal(date, { dateStyle: "medium" }));
+    .children(DateTime.formatLocal(date, { dateStyle: "medium", timeStyle }));
 
 /** What went wrong with the last thing someone tried. It is always there, so it gets read out. */
 export const Alert = <M>(h: Html.H<M>, text: string) =>
