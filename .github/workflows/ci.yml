@@ -40,6 +40,8 @@ jobs:
       - run: bun install --frozen-lockfile
 
       - run: mise run check
+      # check skips the tests tagged `full` to stay fast. This runs only those.
+      - run: mise run test:all --tags-filter full
       - run: mise run build
 
   # Playwright against `vite preview` builds of the UI (one at `/`, one under

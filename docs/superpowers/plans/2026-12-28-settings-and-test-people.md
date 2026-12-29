@@ -19,6 +19,8 @@ There are 23 small tasks, each about one idea. Every task has the same parts:
 - **Steps:** a failing test, the code, then a way to break it and see the test notice.
 - **Look at:** what deserves your attention in the diff.
 
+At the end of each part, a fresh reviewer compares the changes with the ranked list in `docs/examples.md`, and you get the findings.
+
 After each task I stop. You read `git diff`, ask or change anything, then stage and commit. The next task starts when you say so.
 
 | Part                | Tasks | You can stop after it with                          |
@@ -135,7 +137,7 @@ it.live("a report in one app doesn't exist in another", ...)
 - [ ] **Step 1: Declare the tag** `full` in `packages/infra/vitest.config.ts`: `tags: [{ name: "full", description: "Real stack, only in CI and test:all" }]`. I checked that the filter then works across all projects.
 - [ ] **Step 2: Split the scripts.** `test` becomes `vitest run --tags-filter '!full'`. `test:all` is `vitest run`. Add `mise run test:all`.
 - [ ] **Step 3: Prove the filter.** Wrap `reportsSuite` in `describe("reports", { tags: ["full"] }, ...)` in `integ.test.ts`. `mise run test` skips its 2 tests and `mise run test:all` runs them. Remove the wrapper: reports always run on both, because they touch D1, Durable Objects and WebSockets.
-- [ ] **Step 4: Add `mise run test:all` to CI,** after `mise run check`. Later suites go inside a `full` block in `integ.test.ts`.
+- [ ] **Step 4: Run the `full` tests in CI,** after `mise run check`, with `test:all` and `--tags-filter full`. Later suites go inside a `full` block in `integ.test.ts`.
 - [ ] **Step 5: Format, check, stop.** Report how long `check` took.
 
 **Look at:** the run time, and whether you agree with what `check` leaves to CI.
@@ -438,13 +440,14 @@ it.live("the answer doesn't hold the session token", ...)            // body is 
 it.live("a body over the limit is refused", ...)                     // 413
 ```
 
-The third uses `memoryServer({ ownerEmail, saved })`. `saved` puts a settings row in the memory store, because the owner in this test has no account yet and can't open sign-up.
+The third uses `memoryServer({ ownerEmail, saved })`. `saved` puts a settings row in the memory store, because the owner in this test has no account yet and can't open sign-up. Create that row inside the layer: `Memory(db)` writes to the object it is given, so one made outside would be shared by every app built from the layer.
 
 - [ ] **Step 2: Run them.** Expected: 404, because the route is closed.
 - [ ] **Step 3: Build it.** Set `disableSignUp: false`. `validateUserInfo` reads the row with `ctx.context.adapter` and asks `mayJoin`. The route goes in `authRoutes.ts`, through `withoutToken` and inside `RequestBounds`. `Auth.fetch` answers sign-up with 403 unless `canCreateAccount(settings)`, before Better Auth looks up the address, and with 503 if the row can't be read.
 - [ ] **Step 4: Remove** `AUTH_GOOGLE_ALLOWED_DOMAINS` and `AUTH_GOOGLE_ALLOWED_EMAILS`.
 - [ ] **Step 5: Break it on purpose.** Let `mayJoin` always answer `true`: the third test fails. Remove the check in `Auth.fetch`: the second fails. Put both back.
-- [ ] **Step 6: Format, check, stop.** Tell the user: anyone on the internet can call this route.
+- [ ] **Step 6: Find out whether sign-ups are limited.** Better Auth limits calls only when `NODE_ENV` is `production`, and counts in the memory of one Worker instance. Check what the built Worker has. If nothing limits this route, propose a limit to the user before they open it on a deployed app.
+- [ ] **Step 7: Format, check, stop.** Tell the user: anyone on the internet can call this route.
 
 **Look at:** both gates. The first hides who has an account. The second decides.
 
@@ -472,10 +475,11 @@ requestReport(person: TestPerson): Effect<ReportRequestId>
 // reports.suite.ts
 test("someone can't read another person's report", ...)     // Forbidden
 test("the owner of the app can read anyone's report", ...)  // an admin
-test("someone's list shows only their own reports", ...)
+test("someone's list shows only their own reports", ...)   // on the real stack, `beforeAll` must wait for `ReportList` too
 // people.suite.ts
 test("a member can't read or save the settings", ...)       // Forbidden, twice
 test("a member can't see who uses the app", ...)            // Forbidden
+test("another site can't act with someone's cookie", ...)      // `connect(url, { cookie, origin: "https://evil.example" })` is refused
 test("an address that is taken can't sign up again", ...)   // 422, and the first person still signs in
 ```
 

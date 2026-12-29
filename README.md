@@ -73,7 +73,7 @@ reference-repos/                 read-only source of the pinned Effect and
 
 Root files configure Bun, mise, Node.js, TypeScript (checked by tsrs), language servers for VS Code, Zed, Neovim, and Claude Code, Vitest with `@effect/vitest`, Oxlint/Oxfmt, the Effect UI DevTools MCP server, and dependency patches. Vite is configured in `packages/web/vite.config.ts` and Playwright in `e2e/playwright.config.ts`. Each package has its own `package.json` and `tsconfig.json`; the root `package.json` holds every dependency's version.
 
-GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check` and `mise run build` on pushes to `main` and on pull requests, then the Playwright suite in Chromium and WebKit in a separate `browser` job. It doesn't deploy and needs no secrets. The browser tests serve the UI with `vite preview` and answer `/api/*` with the real model and routes in the test process, with a stand-in for Better Auth, so sign-in, native Worker, D1, Durable Object, and AI behavior still needs checks under `mise run dev`.
+GitHub Actions (`.github/workflows/ci.yml`) runs `mise run check`, the slower tests that `check` leaves out, and `mise run build` on pushes to `main` and on pull requests, then the Playwright suite in Chromium and WebKit in a separate `browser` job. It doesn't deploy and needs no secrets. The browser tests serve the UI with `vite preview` and answer `/api/*` with the real model and routes in the test process, with a stand-in for Better Auth, so sign-in, native Worker, D1, Durable Object, and AI behavior still needs checks under `mise run dev`.
 
 ## Starting a new project
 

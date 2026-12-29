@@ -20,12 +20,14 @@ Status: the settings were approved on 2026-12-28. This version changes how we te
 
 A test knows only the app's address. So the same test runs in two places:
 
-| Place            | What is real                                                        | Isolation                                 | When                                |
-| ---------------- | ------------------------------------------------------------------- | ----------------------------------------- | ----------------------------------- |
-| In memory        | Our routes, Better Auth, the report model, HTTP, WebSockets         | A new app for every test, all in parallel | Always                              |
-| Real local stack | All of that, and the Worker, D1, Durable Objects and the vendor key | One app, with new people and IDs per test | A few in `check`; all of them in CI |
+| Place            | What is real                                                        | Isolation                                 | When                             |
+| ---------------- | ------------------------------------------------------------------- | ----------------------------------------- | -------------------------------- |
+| In memory        | Our routes, Better Auth, the report model, HTTP, WebSockets         | A new app for every test, all in parallel | Always                           |
+| Real local stack | All of that, and the Worker, D1, Durable Objects and the vendor key | One app, with new people and IDs per test | A few in `check`; the rest in CI |
 
 In memory, two things are replaced: D1 by Better Auth's memory adapter, and Durable Objects by `Domain.InMemory`. Running the same tests on the real stack shows where those differ.
+
+Neither place runs the Website, whose `edge.ts` removes `BASE_PATH` and passes calls on. In memory, the sign-in settings are fixed instead of read by `authConfig`, which gets its own tests back in task 10 of the plan.
 
 Two kinds of test run in memory only:
 

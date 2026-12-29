@@ -25,6 +25,10 @@ run = "bun run format:check"
 [tasks.test]
 run = "bun run test"
 
+[tasks."test:all"]
+description = "Run every test, also the slow ones that check leaves out"
+run = "bun run test:all"
+
 [tasks."test:watch"]
 run = "bun run test:watch"
 

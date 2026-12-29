@@ -7,5 +7,6 @@ export default defineProject({
     env: { ALCHEMY_DEV: "true" },
     // Each test uses ids of its own, so they can all run at once.
     sequence: { concurrent: true },
+    tags: [{ name: "full", description: "Real stack, left out of check and test" }],
   },
 });
