@@ -49,6 +49,8 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@alchemy.run/test": "catalog:",
+        "@app/domain": "workspace:*",
         "@cloudflare/workers-types": "catalog:",
         "@effect/platform-node": "catalog:",
         "@effect/vitest": "catalog:",
@@ -118,6 +120,7 @@
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
     "@alchemy.run/domain": "2.0.0-beta.88",
     "@alchemy.run/frontend-frameworks": "2.0.0-beta.88",
+    "@alchemy.run/test": "2.0.0-beta.88",
     "@axe-core/playwright": "4.14.1",
     "@better-auth/api-key": "1.7.32",
     "@cloudflare/workers-types": "5.20261223.1",
@@ -166,6 +169,8 @@
     "@alchemy.run/sigil": ["@alchemy.run/sigil@0.1.0-alpha.5", "", { "peerDependencies": { "@types/react": ">=19.2.0", "react-devtools-core": ">=6.1.2" }, "optionalPeers": ["@types/react", "react-devtools-core"] }, "sha512-cd8fLeGVMfSK+8aptKcfRJ8Wop30FotAMU5EYi2wED5j5r3Paqni1DiJxivenSDRbhw+O4XIn5QAlA0Eyi1roQ=="],
 
     "@alchemy.run/sql": ["@alchemy.run/sql@2.0.0-beta.88", "", { "peerDependencies": { "@effect/sql-libsql": "~4.2.0", "@effect/sql-mysql2": "~4.2.0", "@effect/sql-pg": "~4.2.0", "@types/pg": "^8.20.0", "alchemy": "2.0.0-beta.88", "effect": "~4.2.0", "mysql2": "^3.24.2", "pg": "^8.22.0" }, "optionalPeers": ["@effect/sql-libsql", "@effect/sql-mysql2", "@effect/sql-pg", "@types/pg", "mysql2", "pg"] }, "sha512-wRHBDbak8GNbtXVcfs61FikBxHbIfSV0/G/y4hwcqVYY3Gjf6iCmd1/l7hGg9WLi9cd22q0YaXlscVpmszBzwQ=="],
+
+    "@alchemy.run/test": ["@alchemy.run/test@2.0.0-beta.88", "", { "dependencies": { "@effect/platform-bun": "~4.2.0" }, "peerDependencies": { "@effect/vitest": "~4.2.0", "@opentui/core": "^0.6.6", "alchemy": "2.0.0-beta.88", "effect": "~4.2.0", "vitest": "^5.0.4" }, "optionalPeers": ["@effect/vitest", "@opentui/core", "alchemy", "vitest"], "bin": { "alchemy-test": "./bin/alchemy-test.ts" } }, "sha512-6Vo/QZSlGJp9NORqED/tdnv3N/F/6rujcVBfIoZ89mPc/YlT6pbVeKL7cZDLpSl58PYwxts+Y+JtH8z0Zv5nCw=="],
 
     "@app/domain": ["@app/domain@workspace:packages/domain"],
 

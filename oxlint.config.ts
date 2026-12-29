@@ -250,7 +250,7 @@ export default defineConfig({
     },
     {
       files: ["packages/web/src/**/*.ts"],
-      excludeFiles: ["**/*.test.ts", "packages/web/src/testWorld.ts"],
+      excludeFiles: ["**/*.test.ts"],
       rules: {
         "no-restricted-imports": [
           "error",
@@ -261,19 +261,6 @@ export default defineConfig({
     {
       files: ["packages/web/src/entry.ts"],
       rules: { "no-restricted-properties": ["error", jsonParse] },
-    },
-    // Starter tests that still use expect. Remove a file when you rewrite it, and don't add new ones.
-    {
-      files: [
-        "packages/infra/src/stack.test.ts",
-        "packages/web/src/components/ui/trace.play.test.ts",
-      ],
-      rules: {
-        "no-restricted-imports": [
-          "error",
-          { patterns: [vendored, platform, platformPaths, domainHosts] },
-        ],
-      },
     },
   ],
 });

@@ -10,7 +10,7 @@ Every patch needs an entry here. Inside the patched code, mark the change with a
 
 When a live read is refused, the in-memory host writes the refusal to the WebSocket and never reads from it. On Node the socket opens only once something reads, so the refusal is never sent and the client waits. The patch reads while it refuses, as the host already does for an accepted read. Upstream tests on Bun, where the socket opens at once.
 
-Only our tests use this code. On Cloudflare, Durable Objects take another path. Tried under `alchemy dev`: the refusal arrives. `packages/server/src/Auth/Session.test.ts` fails without the patch.
+Only `e2e/src/server.ts` uses this code. On Cloudflare, Durable Objects take another path. Tried under `alchemy dev`: the refusal arrives.
 
 ## Retired
 

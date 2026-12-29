@@ -12,8 +12,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# CI only verifies. It has no secrets and never runs Alchemy, so nothing here
-# deploys or touches Cloudflare.
+# CI only verifies. It has no secrets, and Alchemy runs the app only on this
+# machine, so nothing here deploys or touches Cloudflare.
 jobs:
   check:
     runs-on: ubuntu-latest

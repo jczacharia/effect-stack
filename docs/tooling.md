@@ -59,12 +59,19 @@ Claude sees only the errors in the file it edited, and only after its own edit t
 
 The Effect UI DevTools MCP server (`effect-ui` in `.mcp.json`) runs with `mise run dev` and shows Models, messages, and causes. It has no token, so keep credentials and private data out of browser state, and leave `dispatch` off.
 
+## Testing
+
+`packages/infra/test/integ.test.ts` runs the real Api Worker, D1 and Durable Objects on your machine, with no mocks, and calls them as the UI does. It uses `Test.make` from `@alchemy.run/test/Vitest`, as Alchemy's [testing guide](../reference-repos/alchemy/website/src/content/docs/testing/index.mdx) shows. It needs no Cloudflare account, and works while `mise run dev` is open.
+
+- Tests run at the same time against one app. Give everything a test creates an id of its own.
+- Add tests to this file. Each file that calls `Test.make` starts its own app, which takes about 12 seconds.
+
 ## Upgrading
 
 - `mise run update` moves every dependency in the catalog to its latest version, clones the matching source into `reference-repos/`, then runs the checks. It doesn't commit, so read the diff first.
 - To choose a version yourself, change it in `workspaces.catalog` in `package.json`. Run `bun install`, then `mise run sync-repos`.
 - Move `tsrs`, `oxlint` and `@effect/tsgo` together: each `@effect/tsgo` release supports specific versions of both. `bun install` must print `Patched`, or `skipped because its hash matches the replacement`, for both tsrs and oxlint. `--skip-missing` lets an unsupported version install anyway; lint then fails with "Unknown plugin". Then restart your editor's language server.
-- `mise run check` starts no Worker, so after an upgrade also try the app under `mise run dev`.
+- `mise run check` runs the Api Worker, but not the Website, so after an upgrade also try the app under `mise run dev`.
 - After a Playwright upgrade, run `mise run test:e2e:install`.
 - Patches: `mise run patch <package>`, then `mise run patch:commit <package>`, and explain it in [patches/README.md](../patches/README.md). A clean install doesn't prove a DevTools patch works; try it in a browser under `mise run dev`.
 

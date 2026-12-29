@@ -216,7 +216,7 @@ const ObservabilityLive = Layer.mergeAll(
 
 Alchemy prints `INFO` in front of every line a Worker writes, even a warning. It ignores the console method. The one exception is a line in Alchemy's own log format, which keeps its level. `[tested]`
 
-So the local logger uses `formatJsonRecord` from `alchemy/Util/LogRecord`. That file is an Alchemy internal, so an update can change it. A test in `Observability.test.ts` checks that the level still survives.
+So the local logger uses `formatJsonRecord` from `alchemy/Util/LogRecord`. That file is an Alchemy internal, so an update can change it. No test checks this yet, so look at a warning under `mise run dev` after an update.
 
 A deployed Worker has no `alchemy dev` in between. Cloudflare takes the level from the console method, so `formatStructured` is right there. `[cloudflare]`
 

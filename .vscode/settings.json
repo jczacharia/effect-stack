@@ -35,9 +35,13 @@
   "[jsonc]": { "editor.defaultFormatter": "oxc.oxc-vscode" },
 
   "editor.defaultFormatter": "oxc.oxc-vscode",
-  "editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" },
   "editor.formatOnSave": true,
   "editor.formatOnSaveMode": "file",
+  "editor.codeActionsOnSave": {
+    "source.format.oxc": "always",
+    "source.fixAll.oxc": "always",
+    "source.fixAllDangerous.oxc": "explicit"
+  },
 
   "editor.rulers": [100],
 

@@ -4,5 +4,5 @@
     "lib": ["ESNext"],
     "types": ["@cloudflare/workers-types", "bun"]
   },
-  "include": ["src/**/*.ts", "alchemy.run.ts", "*.config.ts"]
+  "include": ["src/**/*.ts", "test/**/*.ts", "*.ts"]
 }

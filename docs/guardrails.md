@@ -17,12 +17,12 @@ What to get right that no check can prove. [Tooling](tooling.md) lists what the 
 
 | Command                 | Proves                                                               | Doesn't prove                          |
 | ----------------------- | -------------------------------------------------------------------- | -------------------------------------- |
-| `mise run check`        | Types, rules, and behavior with memory services                      | Transactions or delivery on Cloudflare |
+| `mise run check`        | Types, rules, and the Api on local Workers, D1 and Durable Objects   | The Website, or behavior on Cloudflare |
 | `mise run build`        | The UI bundles                                                       | A deployment                           |
 | `mise run test:e2e`     | The built UI works in Chromium and WebKit, under the CSP, accessibly | The edge, service bindings, storage    |
 | `mise run dev`, by hand | Real local Workers, Durable Objects and D1                           | Client disconnects, telemetry          |
 
-CI runs the first three with no secrets, and never runs Alchemy.
+CI runs the first three with no secrets. Alchemy runs only on the CI machine, and never deploys.
 
 Pick test inputs a plausible wrong implementation would fail: both sides of a limit, interrupted writes, duplicate delivery, stale replies, overlapping reports. When you add a page or state to the UI, add it to the axe loop in `e2e/src/a11y.spec.ts`, and look at the screenshots in the `test-results/` folder of `e2e/` after a visual change.
 
